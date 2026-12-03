@@ -1,12 +1,14 @@
 <template>
   <div class="practice-container">
-    <!-- ==================== 页面标题 ==================== -->
-    <div class="page-header">
-      <h2 class="page-title">日常练习</h2>
-      <div v-if="!sessionId" class="header-actions">
-        <el-button type="danger" @click="handleExitPractice">退出练习</el-button>
-      </div>
-    </div>
+    <PageHeader
+      eyebrow="DAILY PRACTICE"
+      title="日常练习"
+      description="随机抽取学生档案生成题目，在作答与复盘中持续巩固业务知识。"
+    >
+      <template #actions>
+        <el-button @click="goBackToWorkbench">返回工作台</el-button>
+      </template>
+    </PageHeader>
 
     <!-- ==================== 学生信息卡片 ==================== -->
     <div v-if="sessionId" class="student-card">
@@ -108,6 +110,7 @@ import { useRouter } from 'vue-router' // 引入Vue Router
 import { ElMessage } from 'element-plus' // 引入Element Plus消息组件
 import { Check, Close } from '@element-plus/icons-vue' // 引入Element Plus图标
 import PracticeCard from '@/components/PracticeCard.vue' // 引入练习题目卡片组件
+import PageHeader from '@/components/ui/PageHeader.vue'
 import {
   startPractice,
   submitPracticeAnswer,
@@ -118,6 +121,10 @@ import {
 
 // 获取路由实例
 const router = useRouter()
+
+function goBackToWorkbench() {
+  router.push('/exam-status')
+}
 
 // ==================== 状态定义 ====================
 const sessionId = ref('') // 练习会话ID
@@ -506,9 +513,107 @@ function goToCollection() {
  * 练习页面样式
  */
 .practice-container {
-  max-width: 800px; /* 最大宽度800px */
-  margin: 0 auto; /* 居中对齐 */
-  padding: 20px; /* 内边距20px */
+  width: min(100%, 980px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 44px);
+  background: var(--paper);
+}
+
+.student-card,
+.practice-content,
+.bottom-actions,
+.start-prompt {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.student-card {
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 17px 20px;
+}
+
+.student-name {
+  color: var(--ink-950);
+}
+
+.student-label,
+.student-id,
+.progress-label {
+  color: var(--ink-600);
+}
+
+.student-progress {
+  min-width: 0;
+}
+
+.practice-content {
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.prompt-tip {
+  color: var(--ink-500);
+}
+
+.result-tip.correct {
+  color: var(--jade);
+  background: var(--jade-soft);
+}
+
+.result-tip.incorrect {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.start-prompt {
+  padding: 56px 20px;
+}
+
+.bottom-actions {
+  padding: 16px 20px;
+}
+
+.action-stats {
+  color: var(--ink-600);
+}
+
+.collection-btn {
+  box-shadow: 0 6px 18px rgba(184, 81, 62, 0.22);
+}
+
+@media (max-width: 680px) {
+  .practice-container {
+    padding: 20px 14px 32px;
+  }
+
+  .student-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .student-progress {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .student-progress :deep(.el-progress) {
+    width: 100% !important;
+  }
+
+  .bottom-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .action-stats {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
 }
 
 /* ==================== 页面标题样式 ==================== */
@@ -660,8 +765,103 @@ function goToCollection() {
 }
 
 .collection-btn {
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.3); /* 阴影效果 */
-  padding: 10px 24px; /* 内边距：上下10px，左右24px（约两个汉字宽度） */
-  font-size: 14px; /* 字号14px */
+  box-shadow: 0 6px 18px rgba(184, 81, 62, 0.22);
+}
+
+/* Final visual overrides: keep the original page behavior, unify its surface language. */
+.practice-container {
+  width: min(100%, 980px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: clamp(22px, 4vw, 44px);
+  background: var(--paper);
+}
+
+.student-card,
+.practice-content,
+.bottom-actions,
+.start-prompt {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.student-card {
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 17px 20px;
+}
+
+.student-name {
+  color: var(--ink-950);
+}
+
+.student-label,
+.student-id,
+.progress-label {
+  color: var(--ink-600);
+}
+
+.practice-content {
+  padding: clamp(20px, 3vw, 32px);
+}
+
+.prompt-tip {
+  color: var(--ink-500);
+}
+
+.result-tip.correct {
+  color: var(--jade);
+  background: var(--jade-soft);
+}
+
+.result-tip.incorrect {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.start-prompt {
+  padding: 56px 20px;
+}
+
+.bottom-actions {
+  padding: 16px 20px;
+}
+
+.action-stats {
+  color: var(--ink-600);
+}
+
+@media (max-width: 680px) {
+  .practice-container {
+    padding: 20px 14px 32px;
+  }
+
+  .student-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .student-progress {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .student-progress :deep(.el-progress) {
+    width: 100% !important;
+  }
+
+  .bottom-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .action-stats {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
 }
 </style>

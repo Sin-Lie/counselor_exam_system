@@ -1,119 +1,138 @@
-/** * 登录页面组件 * 提供用户登录功能 */
 <template>
   <div class="login-page">
-    <!-- 登录框 -->
-    <div class="login-container">
-      <!-- 顶部标题区 -->
-      <div class="login-header">
-        <img src="@/assets/标题.png" alt="生情熟知" class="logo" />
-      </div>
+    <div class="login-shell">
+      <section class="login-intro" aria-label="系统介绍">
+        <AppBrand inverse />
 
-      <!-- 登录表单 -->
-      <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" class="login-form">
-        <!-- 用户名输入框 -->
-        <el-form-item prop="username">
-          <el-input
-            v-model="loginForm.username"
-            placeholder="请输入用户名"
-            clearable
-            @keyup.enter="handleLogin"
-            size="large"
-          >
-            <template #prefix>
-              <img src="@/assets/默认头像.png" alt="用户" class="input-icon" />
-            </template>
-          </el-input>
-        </el-form-item>
+        <div class="intro-copy">
+          <span class="archive-kicker">COUNSELOR ARCHIVE</span>
+          <h1>把每一次学习，<br />归入清晰的<br />成长档案。</h1>
+          <p>练习、考试与成绩记录集中管理，在安静有序的空间里继续今天的工作。</p>
+        </div>
 
-        <!-- 密码输入框 -->
-        <el-form-item prop="password" class="password-item">
-          <el-input
-            v-model="loginForm.password"
-            type="password"
-            placeholder="请输入密码"
-            show-password
-            clearable
-            @keyup.enter="handleLogin"
-            size="large"
-          >
-            <template #prefix>
-              <img src="@/assets/锁定.png" alt="锁定" class="input-icon" />
-            </template>
-          </el-input>
-        </el-form-item>
+        <div class="archive-index" aria-hidden="true">
+          <span>学习档案</span>
+          <span>练习记录</span>
+          <span>考试成绩</span>
+        </div>
+      </section>
 
-        <!-- 角色选择 -->
-        <el-form-item prop="role">
-          <div class="role-selector">
-            <el-radio-group v-model="loginForm.role" class="role-radio-group">
-              <el-radio value="counselor" class="role-radio">辅导员</el-radio>
-              <el-radio value="admin" class="role-radio">管理员</el-radio>
+      <main class="login-main">
+        <div class="mobile-brand">
+          <AppBrand />
+        </div>
+
+        <div class="login-heading">
+          <span class="login-eyebrow">身份核验</span>
+          <h2>登录学习档案室</h2>
+          <p>请选择身份，并输入对应的账号信息。</p>
+        </div>
+
+        <el-form
+          ref="loginFormRef"
+          :model="loginForm"
+          :rules="loginRules"
+          label-position="top"
+          class="login-form"
+          @submit.prevent="handleLogin"
+        >
+          <el-form-item label="登录身份" prop="role">
+            <el-radio-group v-model="loginForm.role" class="role-radio-group" :disabled="loading">
+              <el-radio value="counselor" border>辅导员</el-radio>
+              <el-radio value="admin" border>管理员</el-radio>
             </el-radio-group>
-          </div>
-        </el-form-item>
+          </el-form-item>
 
-        <!-- 登录按钮 -->
-        <el-form-item>
-          <el-button type="primary" :loading="loading" class="login-button" @click="handleLogin">
-            {{ loading ? '登录中...' : '登录' }}
+          <el-form-item label="用户名" prop="username">
+            <el-input
+              v-model="loginForm.username"
+              placeholder="请输入用户名"
+              autocomplete="username"
+              clearable
+              size="large"
+              :disabled="loading"
+              @input="loginError = ''"
+            />
+          </el-form-item>
+
+          <el-form-item label="密码" prop="password">
+            <el-input
+              v-model="loginForm.password"
+              type="password"
+              placeholder="请输入密码"
+              autocomplete="current-password"
+              show-password
+              clearable
+              size="large"
+              :disabled="loading"
+              @input="loginError = ''"
+            />
+          </el-form-item>
+
+          <el-alert
+            v-if="loginError"
+            :title="loginError"
+            type="error"
+            :closable="false"
+            show-icon
+            class="login-error"
+            role="alert"
+          />
+
+          <el-button
+            type="primary"
+            native-type="submit"
+            size="large"
+            :loading="loading"
+            class="login-button"
+          >
+            {{ loading ? '正在核验身份…' : '进入工作台' }}
           </el-button>
-        </el-form-item>
-      </el-form>
+        </el-form>
 
-      <!-- 底部链接 -->
-      <div class="login-footer"></div>
+        <p class="login-note">账号信息仅用于身份验证，登录后将进入对应身份的工作空间。</p>
+      </main>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue' // 引入Vue响应式API
-import { useRouter } from 'vue-router' // 引入Vue Router
-import { ElMessage } from 'element-plus' // 引入Element Plus消息组件
-import { counselorLogin, adminLogin } from '@/api/auth' // 引入登录API
+import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { counselorLogin, adminLogin } from '@/api/auth'
+import AppBrand from '@/components/ui/AppBrand.vue'
 
-const router = useRouter() // 获取路由导航实例
-const loading = ref(false) // 登录按钮加载状态
-const loginFormRef = ref(null) // 表单引用
+const router = useRouter()
+const loading = ref(false)
+const loginError = ref('')
+const loginFormRef = ref(null)
 
-// 登录表单数据
 const loginForm = reactive({
-  username: '', // 用户名/账号
-  password: '', // 密码
-  role: '', // 角色，默认为空
+  username: '',
+  password: '',
+  role: 'counselor',
 })
 
-// 表单验证规则
 const loginRules = {
-  username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' }, // 用户名必填验证
-  ],
-  password: [
-    { required: true, message: '请输入密码', trigger: 'blur' }, // 密码必填验证
-  ],
-  role: [
-    { required: true, message: '请选择角色', trigger: 'change' }, // 角色必填验证
-  ],
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+  role: [{ required: true, message: '请选择角色', trigger: 'change' }],
 }
 
-/**
- * 处理登录按钮点击
- * 根据V1.5接口文档实现登录逻辑
- * 支持后端不可用时使用模拟数据登录
- */
 async function handleLogin() {
-  // 表单验证
+  if (loading.value || !loginFormRef.value) return
+
   try {
     await loginFormRef.value.validate()
-  } catch (error) {
-    return // 验证失败，不提交
+  } catch {
+    return
   }
 
-  // 执行登录
   loading.value = true
+  loginError.value = ''
 
   try {
-    // 调用后端接口登录
     const loginData = {
       username: loginForm.username,
       password: loginForm.password,
@@ -126,31 +145,27 @@ async function handleLogin() {
       response = await adminLogin(loginData)
     }
 
-      // 检查响应是否成功（响应拦截器已将数据扁平化）
-      if (response.code === 200 && response.token) {
-        // 登录成功
-        // 保存token和用户信息到localStorage
-        localStorage.setItem('token', response.token)
-        localStorage.setItem('userInfo', JSON.stringify(response))
+    if (response.code === 200 && response.token) {
+      localStorage.setItem('token', response.token)
+      localStorage.setItem('userInfo', JSON.stringify(response))
 
-        ElMessage.success(`${response.msg}，欢迎 ${response.name || '用户'}！`)
+      ElMessage.success(`${response.msg}，欢迎 ${response.name || '用户'}！`)
 
-        // 根据用户角色跳转到不同页面
-        if (response.role === 3) {
-          // 超级管理员
-          router.push('/super-admin')
-        } else if (loginForm.role === 'counselor' || response.role === 1) {
-          router.push('/exam-status') // 辅导员跳转到考试状态页
-        } else {
-          router.push('/admin') // 管理员跳转到管理后台
-        }
+      if (response.role === 3) {
+        router.push('/super-admin')
+      } else if (loginForm.role === 'counselor' || response.role === 1) {
+        router.push('/exam-status')
       } else {
-        // 登录失败
-        ElMessage.error(response.msg || '登录失败，请稍后重试')
+        router.push('/admin')
       }
+    } else {
+      loginError.value = response.msg || '登录失败，请核对账号信息后重试'
+      ElMessage.error(loginError.value)
+    }
   } catch (error) {
     console.error('登录失败', error)
-    // 错误信息已经在响应拦截器中处理
+    loginError.value =
+      error?.response?.data?.msg || error?.response?.data?.message || '暂时无法完成登录，请稍后重试'
   } finally {
     loading.value = false
   }
@@ -158,105 +173,237 @@ async function handleLogin() {
 </script>
 
 <style scoped>
-/**
- * 登录页面样式
- */
 .login-page {
-  display: flex; /* 弹性布局 */
-  justify-content: center; /* 水平居中 */
-  align-items: center; /* 垂直居中 */
-  min-height: 100vh; /* 占满整个视口高度 */
-  background: url('@/assets/登录背景.png') no-repeat center center; /* 设置背景图片并居中 */
-  background-size: cover; /* 背景图片覆盖整个容器 */
-  padding: 10px; /* 内边距20px */
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(16px, 4vw, 48px);
+  place-items: center;
+  background: var(--paper);
 }
 
-/* ==================== 登录框样式 ==================== */
-.login-container {
-  width: 400px; /* 登录框宽度400px，放大1.25倍 */
-  padding: 50px; /* 内边距放大1.25倍 */
-  background-color: #f0f8ff; /* 浅蓝色背景，与标题背景颜色相同 */
-  border-radius: 15px; /* 圆角放大1.25倍 */
-  box-shadow: 0 12.5px 50px rgba(0, 0, 0, 0.15); /* 阴影效果放大1.25倍 */
-  max-width: 90%; /* 最大宽度90%，响应式 */
-  margin-left: 600px; /* 向右移动50px，可根据需要调整此值 */
-
-  height: 500px; /* 高度放大1.25倍 */
+.login-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(380px, 0.92fr);
+  width: min(100%, 1120px);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
-/* ==================== 登录头部样式 ==================== */
-.login-header {
-  text-align: center; /* 居中对齐 */
-  margin-bottom: 37.5px; /* 底部外边距放大1.25倍 */
+.login-intro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(32px, 5vw, 64px);
+  color: #fffdf8;
+  background: var(--ink-950);
 }
 
-.logo {
-  width: 120%; /* 图片宽度比登录框宽10% */
-  height: auto; /* 高度自动，保持比例 */
-  margin-left: -10%; /* 向左偏移5%，使图片居中 */
+.login-intro::after {
+  position: absolute;
+  right: clamp(28px, 5vw, 64px);
+  bottom: 104px;
+  width: 76px;
+  height: 76px;
+  border: 1px solid rgba(255, 253, 248, 0.16);
+  border-radius: 50%;
+  box-shadow: 0 0 0 8px var(--ink-950), 0 0 0 9px rgba(255, 253, 248, 0.08);
+  content: '';
 }
 
-/* ==================== 登录表单样式 ==================== */
-.login-form {
-  margin-bottom: 20px; /* 底部外边距放大1.25倍 */
+.intro-copy {
+  max-width: 470px;
+  margin: auto 0;
+  padding: 72px 0;
 }
 
-.login-button {
-  width: 100%; /* 按钮宽度100% */
-  height: 40px; /* 按钮高度放大1.25倍 */
-  font-size: 20px; /* 字号放大1.25倍 */
-  border-radius: 10px; /* 圆角放大1.25倍 */
+.archive-kicker,
+.login-eyebrow {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
 }
 
-/* ==================== 输入框图标样式 ==================== */
-.input-icon {
-  width: 25px; /* 图标宽度放大1.25倍 */
-  height: 25px; /* 图标高度放大1.25倍 */
-  margin-right: 12.5px; /* 图标与输入文本间距放大1.25倍 */
-  vertical-align: middle; /* 垂直居中对齐 */
+.archive-kicker {
+  color: #d99583;
 }
-/* ==================== 角色选择样式 ==================== */
-.role-selector {
-  width: 100%; /* 宽度100%，与登录按钮对齐 */
+
+.intro-copy h1 {
+  margin: 18px 0 22px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+}
+
+.intro-copy p {
+  max-width: 390px;
+  margin: 0;
+  color: rgba(255, 253, 248, 0.66);
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.archive-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding-top: 20px;
+  color: rgba(255, 253, 248, 0.5);
+  border-top: 1px solid rgba(255, 253, 248, 0.12);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.archive-index span + span::before {
+  margin-right: 24px;
+  color: var(--accent);
+  content: '·';
+}
+
+.login-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(32px, 5vw, 64px);
+}
+
+.mobile-brand {
+  display: none;
+  margin-bottom: 40px;
+}
+
+.login-heading {
+  margin-bottom: 30px;
+}
+
+.login-heading h2 {
+  margin: 8px 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(25px, 3vw, 32px);
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+}
+
+.login-heading p {
+  margin: 0;
+  color: var(--ink-600);
+}
+
+.login-form :deep(.el-form-item) {
+  margin-bottom: 22px;
+}
+
+.login-form :deep(.el-form-item__label) {
+  padding-bottom: 7px;
+  color: var(--ink-800);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.login-form :deep(.el-input__wrapper) {
+  min-height: 46px;
+  padding: 1px 14px;
 }
 
 .role-radio-group {
-  display: flex; /* 弹性布局 */
-  justify-content: space-between; /* 两端对齐 */
-  width: 100%; /* 宽度100% */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  gap: 12px;
 }
 
-.role-radio {
-  font-size: 17.5px; /* 字号放大1.25倍 */
+.role-radio-group :deep(.el-radio.is-bordered) {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border-color: var(--line-strong);
+  border-radius: var(--radius-sm);
 }
 
-.role-radio .el-radio__input {
-  transform: scale(1.4); /* 单选框放大1.4倍 */
+.role-radio-group :deep(.el-radio.is-bordered.is-checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
 }
 
-/* ==================== 底部链接样式 ==================== */
-.login-footer {
-  display: flex; /* 弹性布局 */
-  justify-content: space-between; /* 两端对齐 */
-  align-items: center; /* 垂直居中 */
-  margin-top: 25px; /* 顶部外边距放大1.25倍 */
+.login-error {
+  margin: -4px 0 20px;
 }
 
-.footer-link {
-  font-size: 17.5px; /* 字号放大1.25倍 */
-  color: #409eff; /* 蓝色 */
+.login-button {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 2px;
+  font-size: 15px;
+  letter-spacing: 0.08em;
 }
 
-/* ==================== 响应式适配 ==================== */
-@media (max-width: 768px) {
-  .login-container {
-    width: 100%; /* 宽度100% */
-    padding: 37.5px 25px; /* 内边距放大1.25倍 */
-    height: auto; /* 高度自适应 */
+.login-note {
+  margin: 24px 0 0;
+  color: var(--ink-500);
+  font-size: 12px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    padding: 24px;
   }
 
-  .logo {
-    max-width: 187.5px; /* 图片最大宽度放大1.25倍 */
+  .login-shell {
+    grid-template-columns: 1fr;
+    width: min(100%, 520px);
+  }
+
+  .login-intro {
+    display: none;
+  }
+
+  .mobile-brand {
+    display: block;
+  }
+}
+
+@media (max-width: 520px) {
+  .login-page {
+    padding: 0;
+    place-items: stretch;
+    background: var(--surface);
+  }
+
+  .login-shell {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .login-main {
+    justify-content: flex-start;
+    padding: 32px 22px;
+  }
+
+  .mobile-brand {
+    margin-bottom: 48px;
+  }
+
+  .login-heading {
+    margin-bottom: 26px;
+  }
+
+  .role-radio-group {
+    gap: 8px;
   }
 }
 </style>

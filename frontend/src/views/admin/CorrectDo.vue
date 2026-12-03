@@ -1,5 +1,15 @@
 <template>
   <div class="correct-do-page">
+    <header class="review-topbar">
+      <AppBrand compact />
+      <div class="review-context">
+        <span>SUBJECTIVE REVIEW</span>
+        <strong>{{ isModify ? '修改评分' : '主观题批改' }}</strong>
+      </div>
+      <el-button link @click="handleExit">返回批改列表</el-button>
+    </header>
+
+    <div class="correct-body">
     <!-- 左侧导航区 -->
     <div class="left-section">
       <!-- 顶部考试信息 -->
@@ -99,6 +109,7 @@
         </div>
       </div>
     </div>
+    </div>
   </div>
 </template>
 
@@ -111,6 +122,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { submitScore } from '@/api/correct'
+import AppBrand from '@/components/ui/AppBrand.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -318,7 +330,48 @@ watch(
 .correct-do-page {
   display: flex;
   min-height: 100vh;
-  background: #e6f7ff;
+  min-height: 100dvh;
+  flex-direction: column;
+  background: var(--paper);
+}
+
+.review-topbar {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  display: flex;
+  min-height: var(--header-height);
+  align-items: center;
+  gap: 16px;
+  padding: 0 clamp(16px, 3vw, 32px);
+  background: rgba(255, 254, 251, 0.96);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+
+.review-context {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.review-context span {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+}
+
+.review-context strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.correct-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
 }
 
 /* ==================== 左侧导航区 ==================== */
@@ -534,8 +587,172 @@ watch(
 }
 
 .save-message.success {
-  background: #f6ffed;
-  color: #52c41a;
-  border: 1px solid #b7eb8f;
+  color: var(--jade);
+  background: var(--jade-soft);
+  border-color: #cfe2da;
+}
+
+.left-section {
+  width: 280px;
+  flex: 0 0 280px;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.teacher-info {
+  padding: 18px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.teacher-info h3 {
+  color: var(--ink-950);
+  border-bottom-color: var(--line);
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+.info-item .label {
+  color: var(--ink-600);
+}
+
+.info-item .value {
+  color: var(--ink-900);
+}
+
+.info-item .value.highlight {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.right-section {
+  padding: clamp(14px, 3vw, 28px);
+}
+
+.main-content {
+  max-width: 1040px;
+  padding: clamp(20px, 3vw, 32px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.content-block {
+  border-bottom-color: var(--line);
+}
+
+.block-title {
+  color: var(--ink-700);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.question-content p {
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.85;
+}
+
+.student-answer {
+  background: var(--surface-muted);
+  border-left-color: var(--accent);
+}
+
+.student-answer p {
+  color: var(--ink-800);
+}
+
+.student-info-table {
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+}
+
+.label-cell {
+  color: var(--ink-500);
+}
+
+.value-cell {
+  color: var(--ink-800);
+}
+
+.score-input-group .label,
+.remark-group .label {
+  color: var(--ink-700);
+}
+
+.unit {
+  color: var(--ink-500);
+}
+
+.action-buttons .el-button {
+  min-width: 108px;
+}
+
+.save-message {
+  color: var(--amber);
+  background: var(--amber-soft);
+  border-color: #ead9bd;
+}
+
+@media (max-width: 760px) {
+  .correct-body {
+    flex-direction: column;
+  }
+
+  .left-section {
+    width: 100%;
+    flex: 0 0 auto;
+    padding: 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .teacher-info {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 13px;
+  }
+
+  .teacher-info h3 {
+    grid-column: 1 / -1;
+    margin-bottom: 6px;
+    padding-bottom: 7px;
+  }
+
+  .info-item {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+
+  .right-section {
+    padding: 12px;
+  }
+
+  .main-content {
+    padding: 18px 15px;
+  }
+
+  .score-input-group {
+    flex-wrap: wrap;
+  }
+
+  .remark-group {
+    flex-direction: column;
+  }
+
+  .remark-input {
+    width: 100%;
+    max-width: none;
+  }
+
+  .action-buttons {
+    flex-wrap: wrap;
+  }
 }
 </style>

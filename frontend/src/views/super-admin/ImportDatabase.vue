@@ -1,17 +1,10 @@
 <template>
-  <div class="import-database-page">
-    <div class="page-header">
-      <div class="header-left">
-        <h1>数据导入</h1>
-        <p>导入辅导员、学生信息，或标记心理关注名单</p>
-      </div>
-      <div class="header-right">
-        <el-button @click="handleBack" class="back-button">
-          <el-icon :size="18"><ArrowLeft /></el-icon>
-          返回
-        </el-button>
-      </div>
-    </div>
+  <div class="import-database-page app-page">
+    <PageHeader
+      eyebrow="DATA INTAKE"
+      title="数据导入"
+      description="通过 Excel 导入辅导员或学生信息，也可更新心理关注名单标记。"
+    />
 
     <div class="content-section">
       <el-card class="upload-card">
@@ -58,7 +51,6 @@
               <span class="upload-tip">仅支持 .xlsx 格式</span>
             </div>
           </el-upload>
-
           <div v-if="selectedFile" class="file-info">
             <el-icon><Document /></el-icon>
             <span>{{ selectedFile.name }}</span>
@@ -68,7 +60,7 @@
 
         <!-- 操作按钮 -->
         <div class="action-buttons">
-          <el-button type="primary" @click="handlePreview" :disabled="!selectedFile">预览数据</el-button>
+          <el-button type="primary" @click="handlePreview" :disabled="!selectedFile">查看格式示例</el-button>
           <el-button type="success" @click="handleImport" :disabled="!selectedFile" :loading="importing">开始导入</el-button>
         </div>
       </el-card>
@@ -98,36 +90,17 @@
           </el-table>
         </div>
       </el-card>
-
-      <!-- 导入历史 -->
-      <el-card v-if="importHistory.length > 0" class="history-card">
-        <template #header>
-          <div class="card-header">
-            <span>导入历史</span>
-          </div>
-        </template>
-        <el-table :data="importHistory" border>
-          <el-table-column prop="time" label="导入时间" />
-          <el-table-column prop="type" label="导入类型">
-            <template #default="scope">
-              <span>{{ TYPE_LABELS[scope.row.type] || scope.row.type }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="success_num" label="成功条数" />
-          <el-table-column prop="fail_num" label="失败条数" />
-          <el-table-column prop="status" label="状态">
-            <template #default="scope">
-              <el-tag :type="scope.row.status === '成功' ? 'success' : 'danger'">
-                {{ scope.row.status }}
-              </el-tag>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-card>
     </div>
 
-    <!-- 预览弹窗 -->
-    <el-dialog v-model="showPreview" title="数据预览" width="800px">
+    <!-- 格式示例弹窗 -->
+    <el-dialog v-model="showPreview" title="Excel 格式示例" width="min(800px, calc(100vw - 32px))">
+      <el-alert
+        title="以下为格式示例，不代表当前所选文件的实际内容。"
+        type="info"
+        :closable="false"
+        show-icon
+        style="margin-bottom: 14px"
+      />
       <el-table :data="previewData" border max-height="400">
         <el-table-column v-for="col in previewColumns" :key="col" :prop="col" :label="col" />
       </el-table>
@@ -144,6 +117,7 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, UploadFilled, Document, Check, Close } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { importCounselors, importStudents, importPsychologicalConcerns } from '@/api/system'
+import PageHeader from '@/components/ui/PageHeader.vue'
 
 const router = useRouter()
 const importType = ref('users')
@@ -210,14 +184,10 @@ const psychTips = '用途：只把名单中出现的学生标记为「在心理�
   '• 重复导入是安全的：已标记的学生再次导入不会报错\n' +
   '• 文件不能设置打开密码，加密文件请另存为不加密的 .xlsx 再上传'
 
-// 导入历史（模拟数据）
-const importHistory = ref([
-  { time: '2026-04-29 10:30', type: 'users', success_num: 48, fail_num: 2, status: '成功' },
-  { time: '2026-04-28 14:20', type: 'students', success_num: 196, fail_num: 4, status: '成功' },
-  { time: '2026-04-25 09:15', type: 'users', success_num: 10, fail_num: 0, status: '成功' }
-])
-
+// 导入历史仅保留当前会话中真实发生的结果，不预置模拟记录。
+const importHistory = ref([])
 const TYPE_LABELS = { users: '辅导员', students: '学生信息', psych: '心理关注名单' }
+
 
 const tipTitle = computed(() => {
   if (importType.value === 'users') return '辅导员导入说明'
@@ -329,9 +299,8 @@ async function handleImport() {
 
 <style scoped>
 .import-database-page {
-  padding: 20px;
   min-height: 100%;
-  background: #f5f7fa;
+  background: transparent;
 }
 
 .page-header {
@@ -465,5 +434,45 @@ async function handleImport() {
 
 .history-card {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.upload-icon {
+  color: var(--accent);
+}
+
+.upload-text em {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.upload-area :deep(.el-upload-dragger) {
+  background: var(--surface-muted);
+  border-color: var(--line-strong);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.upload-area :deep(.el-upload-dragger:hover) {
+  background: #fbf6ef;
+  border-color: var(--accent);
+}
+
+.result-item.success {
+  color: var(--jade);
+}
+
+.result-item.fail {
+  color: var(--danger);
+}
+
+@media (max-width: 640px) {
+  .action-buttons {
+    flex-wrap: wrap;
+  }
+
+  .import-database-page :deep(.el-radio-group) {
+    display: grid;
+    gap: 8px;
+  }
 }
 </style>

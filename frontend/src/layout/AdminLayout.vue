@@ -1,150 +1,148 @@
-/** * 管理员端布局组件 * 包含顶部导航栏和左侧菜单，提供管理员端的整体页面布局结构 */
 <template>
-  <el-container class="admin-layout">
-    <!-- 使用Element Plus的Container容器组件 -->
-    <!-- ==================== 顶部导航栏 ==================== -->
-    <el-header class="layout-header">
-      <div class="header-left">
-        <!-- 系统标题 -->
-        <h1 class="system-title">考试管理系统</h1>
-        <!-- 系统名称标题 -->
+  <div class="admin-layout" :class="{ 'is-mobile': isMobile }">
+    <aside
+      class="admin-sidebar"
+      :class="{
+        'is-collapsed': sidebarCompact,
+        'is-mobile-open': isMobile && mobileOpen,
+      }"
+      :aria-label="'管理员导航'"
+    >
+      <div class="sidebar-brand">
+        <AppBrand :inverse="true" :compact="sidebarCompact" />
       </div>
-      <div class="header-right">
-        <!-- 欢迎信息和用户菜单 -->
-        <el-dropdown @command="handleCommand">
-          <!-- 下拉菜单组件 -->
-          <span class="user-info">
-            <!-- 用户头像，使用UI头像组件 -->
-            <el-avatar :size="32" icon="UserFilled" />
-            <!-- 32像素的圆形头像 -->
-            <span class="username">{{ userStore.userName }}</span>
-            <!-- 显示用户名 -->
-            <el-tag v-if="userStore.isSuperAdmin" type="danger" size="small">超级管理员</el-tag>
-            <!-- 超级管理员标签 -->
-            <el-tag v-else type="warning" size="small">管理员</el-tag>
-            <!-- 管理员标签 -->
-            <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-            <!-- 向下箭头图标 -->
-          </span>
-          <!-- 下拉菜单选项 -->
+
+      <div class="nav-caption">{{ sidebarCompact ? '导航' : '工作档案' }}</div>
+      <el-menu
+        :default-active="activeMenu"
+        :collapse="sidebarCompact"
+        :collapse-transition="false"
+        router
+        class="admin-menu"
+      >
+        <el-menu-item index="/admin/correct-list">
+          <el-icon><Edit /></el-icon>
+          <template #title>批改管理</template>
+        </el-menu-item>
+        <el-menu-item index="/admin/statistics">
+          <el-icon><DataAnalysis /></el-icon>
+          <template #title>考试统计</template>
+        </el-menu-item>
+        <el-menu-item index="/admin/user-manage">
+          <el-icon><User /></el-icon>
+          <template #title>用户管理</template>
+        </el-menu-item>
+        <el-menu-item index="/admin/question-manage">
+          <el-icon><Document /></el-icon>
+          <template #title>题库管理</template>
+        </el-menu-item>
+        <el-menu-item index="/admin/exam-manage">
+          <el-icon><Files /></el-icon>
+          <template #title>考试管理</template>
+        </el-menu-item>
+        <el-menu-item index="/admin/log-manage">
+          <el-icon><Clock /></el-icon>
+          <template #title>日志管理</template>
+        </el-menu-item>
+      </el-menu>
+
+      <div class="sidebar-footer">
+        <div v-if="!sidebarCompact" class="archive-note">
+          <span class="archive-note__mark">档</span>
+          <div>
+            <strong>考试业务档案</strong>
+            <span>规范留痕 · 有序归档</span>
+          </div>
+        </div>
+        <button
+          v-if="!isMobile"
+          class="collapse-button"
+          type="button"
+          :aria-label="isCollapse ? '展开侧栏' : '收起侧栏'"
+          :title="isCollapse ? '展开侧栏' : '收起侧栏'"
+          @click="toggleCollapse"
+        >
+          <el-icon><DArrowRight v-if="isCollapse" /><DArrowLeft v-else /></el-icon>
+          <span v-if="!isCollapse">收起导航</span>
+        </button>
+        <button
+          v-else
+          class="collapse-button mobile-close"
+          type="button"
+          aria-label="关闭导航"
+          @click="mobileOpen = false"
+        >
+          <el-icon><Close /></el-icon>
+          <span>关闭导航</span>
+        </button>
+      </div>
+    </aside>
+
+    <button
+      v-if="isMobile && mobileOpen"
+      class="sidebar-scrim"
+      type="button"
+      aria-label="关闭导航遮罩"
+      @click="mobileOpen = false"
+    ></button>
+
+    <section class="admin-workspace">
+      <header class="admin-topbar">
+        <div class="topbar-context">
+          <button
+            v-if="isMobile"
+            class="mobile-menu-button"
+            type="button"
+            aria-label="打开导航"
+            @click="mobileOpen = true"
+          >
+            <el-icon><Menu /></el-icon>
+          </button>
+          <div class="context-copy">
+            <span class="context-kicker">ADMINISTRATION</span>
+            <el-breadcrumb separator="/" class="admin-breadcrumb">
+              <el-breadcrumb-item :to="{ path: '/admin' }">管理中心</el-breadcrumb-item>
+              <el-breadcrumb-item v-if="route.meta.title && route.meta.title !== '首页'">
+                {{ route.meta.title }}
+              </el-breadcrumb-item>
+            </el-breadcrumb>
+          </div>
+        </div>
+
+        <el-dropdown trigger="click" @command="handleCommand">
+          <button class="user-trigger" type="button" aria-label="打开用户菜单">
+            <el-avatar :size="36" class="user-avatar">
+              {{ userInitial }}
+            </el-avatar>
+            <span class="user-copy">
+              <strong>{{ userStore.userName || '管理员' }}</strong>
+              <small>{{ userStore.isSuperAdmin ? '超级管理员' : '管理员' }}</small>
+            </span>
+            <el-icon class="user-chevron"><ArrowDown /></el-icon>
+          </button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item command="info">系统设置</el-dropdown-item>
-              <!-- 系统设置选项 -->
-              <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
-              <!-- 退出登录选项，带分隔线 -->
+              <el-dropdown-item command="logout">退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
-      </div>
-    </el-header>
+      </header>
 
-    <!-- ==================== 主体内容区域 ==================== -->
-    <el-container class="layout-main">
-      <!-- ==================== 左侧菜单 ==================== -->
-      <el-aside class="layout-aside" :width="isCollapse ? '64px' : '220px'">
-        <!-- 左侧菜单组件 -->
-        <el-menu
-          :default-active="activeMenu"
-          :collapse="isCollapse"
-          :collapse-transition="false"
-          router
-          class="layout-menu"
-        >
-          <!-- 批改管理菜单组 -->
-          <el-sub-menu index="correct">
-            <template #title>
-              <el-icon><Edit /></el-icon>
-              <!-- 批改图标 -->
-              <span>批改管理</span>
-              <!-- 菜单标题 -->
-            </template>
-            <!-- 批改列表子菜单 -->
-            <el-menu-item index="/admin/correct-list">待批改列表</el-menu-item>
-            <!-- 待批改列表选项 -->
-          </el-sub-menu>
-
-          <!-- 考试统计菜单项 -->
-          <el-menu-item index="/admin/statistics">
-            <el-icon><DataAnalysis /></el-icon>
-            <!-- 统计图标 -->
-            <template #title>考试统计</template>
-            <!-- 菜单标题 -->
-          </el-menu-item>
-
-          <!-- 用户管理菜单项 -->
-          <el-menu-item index="/admin/user-manage">
-            <el-icon><User /></el-icon>
-            <!-- 用户图标 -->
-            <template #title>用户管理</template>
-            <!-- 菜单标题 -->
-          </el-menu-item>
-
-          <!-- 题库管理菜单项 -->
-          <el-menu-item index="/admin/question-manage">
-            <el-icon><Document /></el-icon>
-            <!-- 题库图标 -->
-            <template #title>题库管理</template>
-            <!-- 菜单标题 -->
-          </el-menu-item>
-
-          <!-- 考试管理菜单项 -->
-          <el-menu-item index="/admin/exam-manage">
-            <el-icon><Files /></el-icon>
-            <!-- 考试图标 -->
-            <template #title>考试管理</template>
-            <!-- 菜单标题 -->
-          </el-menu-item>
-
-          <!-- 日志管理菜单项 -->
-          <el-menu-item index="/admin/log-manage">
-            <el-icon><Clock /></el-icon>
-            <!-- 日志图标 -->
-            <template #title>日志管理</template>
-            <!-- 菜单标题 -->
-          </el-menu-item>
-        </el-menu>
-
-        <!-- 菜单折叠按钮 -->
-        <div class="collapse-btn" @click="toggleCollapse">
-          <el-icon v-if="isCollapse"><DArrowRight /></el-icon>
-          <!-- 展开时显示右箭头 -->
-          <el-icon v-else><DArrowLeft /></el-icon>
-          <!-- 折叠时显示左箭头 -->
-        </div>
-      </el-aside>
-
-      <!-- ==================== 内容区域 ==================== -->
-      <el-main class="layout-content">
-        <!-- 面包屑导航 -->
-        <el-breadcrumb separator="/" class="breadcrumb">
-          <el-breadcrumb-item :to="{ path: '/admin' }">首页</el-breadcrumb-item>
-          <!-- 首页面包屑 -->
-          <el-breadcrumb-item v-if="route.meta.title !== '首页'">{{
-            route.meta.title
-          }}</el-breadcrumb-item>
-          <!-- 当前页面面包屑 -->
-        </el-breadcrumb>
-
-        <!-- 路由视图，显示当前路由对应的页面组件 -->
+      <main class="admin-content">
         <router-view v-slot="{ Component }">
           <transition name="fade" mode="out-in">
             <component :is="Component" />
           </transition>
         </router-view>
-      </el-main>
-    </el-container>
-  </el-container>
+      </main>
+    </section>
+  </div>
 </template>
 
 <script setup>
-/**
- * 管理员布局组件逻辑
- * 管理菜单状态、用户信息和退出登录等功能
- */
-import { ref, computed } from 'vue' // 引入Vue的响应式API
-import { useRoute, useRouter } from 'vue-router' // 引入Vue Router
-import { ElMessage, ElMessageBox } from 'element-plus' // 引入Element Plus消息和确认框组件
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Edit,
   DataAnalysis,
@@ -155,169 +153,481 @@ import {
   ArrowDown,
   DArrowLeft,
   DArrowRight,
-} from '@element-plus/icons-vue' // 引入Element Plus图标
-import { useUserStore } from '@/stores/user' // 引入用户状态管理
+  Menu,
+  Close,
+} from '@element-plus/icons-vue'
+import AppBrand from '@/components/ui/AppBrand.vue'
+import { useUserStore } from '@/stores/user'
 
-// ==================== 路由和状态管理 ====================
-const route = useRoute() // 获取当前路由实例
-const router = useRouter() // 获取路由导航实例
-const userStore = useUserStore() // 获取用户状态管理实例
+const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
 
-// ==================== 菜单状态 ====================
-// 菜单折叠状态
-const isCollapse = ref(false) // 默认展开状态
+const isCollapse = ref(false)
+const isMobile = ref(false)
+const mobileOpen = ref(false)
+let mediaQuery
 
-/**
- * 切换菜单折叠状态
- */
+const sidebarCompact = computed(() => !isMobile.value && isCollapse.value)
+const activeMenu = computed(() => {
+  if (route.path.startsWith('/admin/correct')) return '/admin/correct-list'
+  return route.path
+})
+const userInitial = computed(() => (userStore.userName || '管').slice(0, 1))
+
 function toggleCollapse() {
-  isCollapse.value = !isCollapse.value // 取反当前折叠状态
+  isCollapse.value = !isCollapse.value
 }
 
-// ==================== 计算属性 ====================
-// 当前激活的菜单项，根据当前路由路径计算
-const activeMenu = computed(() => {
-  return route.path // 直接返回当前路由路径
+function handleMediaChange(event) {
+  isMobile.value = event.matches
+  if (!event.matches) mobileOpen.value = false
+}
+
+function handleKeydown(event) {
+  if (event.key === 'Escape') mobileOpen.value = false
+}
+
+watch(
+  () => route.path,
+  () => {
+    mobileOpen.value = false
+  },
+)
+
+onMounted(() => {
+  mediaQuery = window.matchMedia('(max-width: 860px)')
+  isMobile.value = mediaQuery.matches
+  mediaQuery.addEventListener('change', handleMediaChange)
+  window.addEventListener('keydown', handleKeydown)
 })
 
-// ==================== 用户操作处理 ====================
-/**
- * 处理下拉菜单命令
- * @param {string} command - 菜单命令标识
- */
+onBeforeUnmount(() => {
+  mediaQuery?.removeEventListener('change', handleMediaChange)
+  window.removeEventListener('keydown', handleKeydown)
+})
+
 async function handleCommand(command) {
   if (command === 'logout') {
-    // 退出登录命令
     try {
-      // 弹出确认对话框
-      await ElMessageBox.confirm(
-        '确定要退出登录吗？', // 确认消息内容
-        '退出登录', // 对话框标题
-        {
-          confirmButtonText: '确定', // 确认按钮文字
-          cancelButtonText: '取消', // 取消按钮文字
-          type: 'warning', // 警告类型图标
-        },
-      )
-      // 用户确认后，执行登出
-      await userStore.logout() // 调用登出方法
-      ElMessage.success('已退出登录') // 显示成功提示
-      router.push('/login') // 跳转到统一登录页面
+      await ElMessageBox.confirm('确定要退出登录吗？', '退出登录', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+      })
+      await userStore.logout()
+      ElMessage.success('已退出登录')
+      router.push('/login')
     } catch (e) {
       // 用户取消操作，不做任何处理
     }
-  } else if (command === 'info') {
-    // 系统设置命令，使用消息提示
-    ElMessage.info('功能开发中')
   }
 }
 </script>
 
 <style scoped>
-/**
- * 管理员布局组件样式
- * 使用 scoped 限定样式作用域，避免污染全局样式
- */
-
-/* 整体布局容器样式 */
 .admin-layout {
-  height: 100vh; /* 占满整个视口高度 */
+  --admin-sidebar: var(--sidebar-width);
+  display: flex;
+  min-height: 100vh;
+  background: var(--paper);
 }
 
-/* ==================== 顶部导航栏样式 ==================== */
-.layout-header {
-  display: flex; /* 使用弹性布局 */
-  justify-content: space-between; /* 左右两侧分散对齐 */
-  align-items: center; /* 垂直居中对齐 */
-  background-color: #303133; /* 深灰色背景色 */
-  color: #fff; /* 白色文字颜色 */
-  padding: 0 20px; /* 左右内边距20px */
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* 底部阴影效果 */
+.admin-sidebar {
+  position: fixed;
+  z-index: 40;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: var(--admin-sidebar);
+  flex-direction: column;
+  overflow: hidden;
+  color: #f8f5ed;
+  background: var(--ink-950);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  transition: width 240ms var(--ease-out), transform 240ms var(--ease-out);
 }
 
-/* 系统标题样式 */
-.system-title {
-  margin: 0; /* 清除默认外边距 */
-  font-size: 20px; /* 标题字号 */
-  font-weight: 600; /* 标题字重 */
+.admin-sidebar::after {
+  position: absolute;
+  right: 18px;
+  bottom: 106px;
+  width: 74px;
+  height: 74px;
+  border: 1px solid rgba(255, 255, 255, 0.035);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
 }
 
-/* 用户信息区域样式 */
-.user-info {
-  display: flex; /* 使用弹性布局 */
-  align-items: center; /* 垂直居中对齐 */
-  gap: 10px; /* 子元素之间10px间距 */
-  cursor: pointer; /* 鼠标指针样式 */
-  color: #fff; /* 白色文字 */
+.admin-sidebar.is-collapsed {
+  --admin-sidebar: 78px;
 }
 
-/* 用户名样式 */
-.username {
-  font-size: 14px; /* 用户名字号 */
+.sidebar-brand {
+  display: flex;
+  min-height: var(--header-height);
+  align-items: center;
+  padding: 0 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
-/* ==================== 主体区域样式 ==================== */
-.layout-main {
-  height: calc(100vh - 60px); /* 计算高度，减去顶部导航栏高度 */
+.is-collapsed .sidebar-brand {
+  justify-content: center;
+  padding: 0;
 }
 
-/* ==================== 左侧菜单样式 ==================== */
-.layout-aside {
-  background-color: #304156; /* 深蓝灰色背景 */
-  position: relative; /* 相对定位，用于内部元素定位 */
-  transition: width 0.3s; /* 宽度过渡动画0.3秒 */
+.nav-caption {
+  min-height: 48px;
+  padding: 24px 26px 10px;
+  overflow: hidden;
+  color: rgba(255, 253, 248, 0.42);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  white-space: nowrap;
 }
 
-/* 菜单样式 */
-.layout-menu {
-  border-right: none; /* 移除右边框 */
-  background-color: transparent; /* 透明背景 */
+.is-collapsed .nav-caption {
+  padding-right: 0;
+  padding-left: 0;
+  text-align: center;
+  letter-spacing: 0.08em;
 }
 
-/* ==================== 折叠按钮样式 ==================== */
-.collapse-btn {
-  position: absolute; /* 绝对定位 */
-  bottom: 20px; /* 距离底部20px */
-  left: 50%; /* 水平居中 */
-  transform: translateX(-50%); /* 向左偏移自身宽度的一半 */
-  width: 32px; /* 按钮宽度32px */
-  height: 32px; /* 按钮高度32px */
-  background-color: #fff; /* 白色背景 */
-  border-radius: 4px; /* 圆角4px */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  cursor: pointer; /* 鼠标指针样式 */
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* 阴影效果 */
-  color: #409eff; /* 图标颜色 */
+.admin-menu {
+  flex: 1;
+  padding: 4px 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: transparent;
+  border-right: 0;
 }
 
-/* 折叠按钮悬停效果 */
-.collapse-btn:hover {
-  background-color: #ecf5ff; /* 悬停时浅蓝色背景 */
+.admin-menu:not(.el-menu--collapse) {
+  width: 100%;
 }
 
-/* ==================== 内容区域样式 ==================== */
-.layout-content {
-  background-color: #f0f2f5; /* 浅灰蓝色背景 */
-  padding: 20px; /* 内边距20px */
-  overflow-y: auto; /* 内容溢出时显示垂直滚动条 */
+.admin-menu :deep(.el-menu-item) {
+  height: 48px;
+  margin: 4px 0;
+  padding: 0 14px !important;
+  color: rgba(255, 253, 248, 0.68);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
 }
 
-/* ==================== 面包屑导航样式 ==================== */
-.breadcrumb {
-  margin-bottom: 20px; /* 底部外边距20px */
+.admin-menu :deep(.el-menu-item .el-icon) {
+  color: rgba(255, 253, 248, 0.48);
+  font-size: 18px;
 }
 
-/* ==================== 路由过渡动画 ==================== */
-/* 淡入淡出过渡效果 */
+.admin-menu :deep(.el-menu-item:hover) {
+  color: #fffdf8;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.admin-menu :deep(.el-menu-item.is-active) {
+  color: #fffdf8;
+  background: rgba(184, 81, 62, 0.2);
+  border-color: rgba(224, 151, 134, 0.18);
+}
+
+.admin-menu :deep(.el-menu-item.is-active::before) {
+  position: absolute;
+  left: -13px;
+  width: 3px;
+  height: 22px;
+  background: #d78470;
+  border-radius: 0 2px 2px 0;
+  content: '';
+}
+
+.admin-menu :deep(.el-menu-item.is-active .el-icon) {
+  color: #e4a291;
+}
+
+.admin-menu.el-menu--collapse {
+  width: 100%;
+  padding: 4px 11px;
+}
+
+.admin-menu.el-menu--collapse :deep(.el-menu-item) {
+  justify-content: center;
+  padding: 0 !important;
+}
+
+.sidebar-footer {
+  position: relative;
+  z-index: 1;
+  padding: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.archive-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 0 4px;
+}
+
+.archive-note__mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #deb3a5;
+  border: 1px solid rgba(222, 179, 165, 0.35);
+  border-radius: 4px;
+  font-family: var(--font-display);
+}
+
+.archive-note div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.archive-note strong {
+  color: rgba(255, 253, 248, 0.76);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.archive-note div span {
+  color: rgba(255, 253, 248, 0.36);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.collapse-button {
+  display: flex;
+  width: 100%;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: rgba(255, 253, 248, 0.54);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.collapse-button:hover {
+  color: #fffdf8;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.admin-workspace {
+  width: calc(100% - var(--admin-sidebar));
+  min-width: 0;
+  min-height: 100vh;
+  margin-left: var(--admin-sidebar);
+  transition: width 240ms var(--ease-out), margin-left 240ms var(--ease-out);
+}
+
+.admin-layout:has(.admin-sidebar.is-collapsed) {
+  --admin-sidebar: 78px;
+}
+
+.admin-topbar {
+  position: sticky;
+  z-index: 30;
+  top: 0;
+  display: flex;
+  height: var(--header-height);
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 30px;
+  background: rgba(255, 254, 251, 0.96);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-context,
+.user-trigger {
+  display: flex;
+  align-items: center;
+}
+
+.topbar-context {
+  min-width: 0;
+  gap: 12px;
+}
+
+.context-copy {
+  min-width: 0;
+}
+
+.context-kicker {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink-500);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+}
+
+.admin-breadcrumb {
+  line-height: 1.4;
+}
+
+.admin-breadcrumb :deep(.el-breadcrumb__inner) {
+  color: var(--ink-600);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.admin-breadcrumb :deep(.el-breadcrumb__item:last-child .el-breadcrumb__inner) {
+  color: var(--ink-950);
+  font-weight: 700;
+}
+
+.user-trigger {
+  gap: 10px;
+  padding: 5px 7px;
+  color: var(--ink-950);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  text-align: left;
+}
+
+.user-trigger:hover {
+  background: var(--surface-muted);
+}
+
+.user-avatar {
+  flex: 0 0 auto;
+  color: #fffaf2;
+  background: var(--ink-800);
+  font-family: var(--font-display);
+  font-size: 15px;
+}
+
+.user-copy {
+  display: flex;
+  min-width: 88px;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+.user-copy strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-copy small {
+  margin-top: 2px;
+  color: var(--ink-600);
+  font-size: 10px;
+}
+
+.user-chevron {
+  color: var(--ink-500);
+  font-size: 12px;
+}
+
+.admin-content {
+  min-height: calc(100vh - var(--header-height));
+  padding: 28px 30px 40px;
+}
+
+.mobile-menu-button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--ink-800);
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.sidebar-scrim {
+  display: none;
+}
+
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s ease; /* 透明度过渡动画0.2秒 */
+  transition: opacity 180ms ease;
 }
 
 .fade-enter-from,
 .fade-leave-to {
-  opacity: 0; /* 开始和结束时的透明度为0 */
+  opacity: 0;
+}
+
+@media (max-width: 860px) {
+  .admin-layout,
+  .admin-layout:has(.admin-sidebar.is-collapsed) {
+    --admin-sidebar: min(84vw, 280px);
+  }
+
+  .admin-sidebar {
+    width: var(--admin-sidebar);
+    transform: translateX(-100%);
+    box-shadow: var(--shadow-md);
+  }
+
+  .admin-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .admin-workspace {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .sidebar-scrim {
+    position: fixed;
+    z-index: 35;
+    inset: 0;
+    display: block;
+    background: rgba(12, 27, 34, 0.5);
+    border: 0;
+    backdrop-filter: blur(2px);
+  }
+
+  .admin-topbar {
+    padding: 0 18px;
+  }
+
+  .admin-content {
+    padding: 22px 18px 32px;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-topbar {
+    gap: 10px;
+    padding: 0 12px;
+  }
+
+  .context-kicker,
+  .user-copy,
+  .user-chevron {
+    display: none;
+  }
+
+  .user-trigger {
+    padding: 4px;
+  }
+
+  .admin-content {
+    padding: 18px 12px 28px;
+  }
 }
 </style>

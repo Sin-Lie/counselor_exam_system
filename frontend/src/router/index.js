@@ -61,7 +61,7 @@ const routes = [
     path: '/exam-status', // 考试状态页路由
     name: 'ExamStatus', // 路由名称
     component: ExamStatus, // 对应组件
-    meta: { title: '考试状态', requiresAuth: false }, // 元信息：页面标题
+    meta: { title: '学习档案', requiresAuth: false }, // 元信息：页面标题
   },
   {
     path: '/exam-do', // 考试答题页路由
@@ -90,12 +90,6 @@ const routes = [
 
   // ==================== 管理员端路由 ====================
   {
-    path: '/admin/correct-list',
-    name: 'CorrectList',
-    component: CorrectList,
-    meta: { title: '成绩管理', requiresAuth: true },
-  },
-  {
     path: '/admin/import-score',
     name: 'ImportScore',
     component: () => import('@/views/admin/ImportScore.vue'),
@@ -115,6 +109,12 @@ const routes = [
       {
         path: '',
         redirect: '/admin/correct-list',
+      },
+      {
+        path: 'correct-list',
+        name: 'CorrectList',
+        component: CorrectList,
+        meta: { title: '批改管理', requiresAuth: true },
       },
       {
         path: 'statistics',
@@ -163,13 +163,13 @@ const routes = [
         path: 'home',
         name: 'SuperAdminHome',
         component: SuperAdminHome,
-        meta: { title: '超级管理员首页', requiresAuth: true },
+        meta: { title: '管理工作台', requiresAuth: true },
       },
       {
         path: 'inquire',
         name: 'Inquire',
         component: Inquire,
-        meta: { title: '查询考试信息', requiresAuth: true },
+        meta: { title: '成绩查询', requiresAuth: true },
       },
       {
         path: 'setexam',
@@ -200,7 +200,7 @@ const routes = [
         path: 'import-database',
         name: 'ImportDatabase',
         component: ImportDatabase,
-        meta: { title: '导入数据库', requiresAuth: true },
+        meta: { title: '数据导入', requiresAuth: true },
       },
     ],
   },
@@ -217,7 +217,7 @@ router.beforeEach((to, from, next) => {
   // 开始显示路由进度条
   NProgress.start()
   // 设置页面标题
-  document.title = to.meta.title ? `${to.meta.title} - 辅导员考试系统` : '辅导员考试系统'
+  document.title = to.meta.title ? `${to.meta.title} · 生情熟知` : '生情熟知 · 辅导员考试系统'
 
   // 检查是否需要登录验证
   if (to.meta.requiresAuth) {

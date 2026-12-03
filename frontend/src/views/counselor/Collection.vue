@@ -2,6 +2,13 @@
   <div class="collection-page">
     <!-- 左侧题目导航栏 -->
     <div class="question-nav">
+      <div class="collection-brand">
+        <AppBrand compact />
+        <div>
+          <strong>我的收藏</strong>
+          <span>REVIEW ARCHIVE</span>
+        </div>
+      </div>
       <div class="nav-header">
         <h3>收藏题目列表</h3>
         <span class="total-count">共 {{ total }} 题</span>
@@ -131,6 +138,7 @@ import { ref, computed, onMounted } from 'vue' // 引入Vue响应式API
 import { useRouter } from 'vue-router' // 引入Vue Router
 import { ElMessage, ElIcon, ElMessageBox } from 'element-plus' // 引入Element Plus组件
 import { getCollectionList, removeCollection, clearCollection } from '@/api/practice' // 引入收藏相关API
+import AppBrand from '@/components/ui/AppBrand.vue'
 
 const router = useRouter() // 获取路由导航实例
 
@@ -709,6 +717,242 @@ onMounted(() => {
   .action-buttons {
     flex-direction: column; /* 垂直排列 */
     align-items: stretch; /* 拉伸 */
+  }
+}
+
+/* 统一档案室视觉，同时保留左右双栏的温习方式。 */
+.collection-page {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.collection-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.collection-brand > div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.collection-brand strong {
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+
+.collection-brand span {
+  margin-top: 3px;
+  color: var(--ink-500);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.question-nav {
+  width: 296px;
+  height: 100%;
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+}
+
+.nav-header {
+  padding: 16px 20px 12px;
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+}
+
+.nav-header h3 {
+  color: var(--ink-800);
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+
+.total-count {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid #ecd2c9;
+}
+
+.question-item {
+  margin-bottom: 7px;
+  padding: 12px 14px;
+  background: var(--surface-muted);
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.question-item:hover {
+  background: #fbf6ef;
+  border-color: var(--line);
+}
+
+.question-item.active {
+  background: var(--accent-soft);
+  border-color: #ecd2c9;
+  border-left-color: var(--accent);
+}
+
+.question-number {
+  background: var(--ink-800);
+}
+
+.question-item.active .question-number {
+  background: var(--accent);
+}
+
+.student-name {
+  color: var(--ink-900);
+}
+
+.question-preview {
+  color: var(--ink-600);
+}
+
+.pagination-wrapper {
+  border-top: 1px solid var(--line);
+}
+
+.question-content {
+  padding: clamp(16px, 3vw, 30px);
+  background: var(--paper);
+}
+
+.question-area,
+.empty-state {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.toolbar {
+  justify-content: flex-start;
+}
+
+.toolbar > :deep(.el-select) {
+  width: 168px;
+  margin-right: auto;
+}
+
+.student-tag {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid #ecd2c9;
+}
+
+.create-time {
+  color: var(--ink-500);
+}
+
+.question-text {
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.8;
+}
+
+.answer-section {
+  background: var(--jade-soft);
+  border-color: #cfe2da;
+}
+
+.answer-label,
+.answer-value {
+  color: var(--jade);
+}
+
+.option-item {
+  background: var(--surface-muted);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.option-item:hover {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.option-item.correct-answer {
+  background: var(--jade-soft);
+  border-color: #cfe2da;
+}
+
+.option-label,
+.option-content {
+  color: var(--ink-800);
+}
+
+.action-buttons {
+  border-top-color: var(--line);
+}
+
+.empty-state p {
+  color: var(--ink-700);
+}
+
+@media (max-width: 768px) {
+  .collection-page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    flex-direction: column;
+  }
+
+  .question-nav {
+    width: 100%;
+    height: auto;
+    max-height: 42vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .collection-brand {
+    padding: 12px 14px;
+  }
+
+  .nav-header {
+    padding: 10px 14px;
+  }
+
+  .question-list {
+    display: flex;
+    gap: 8px;
+    padding: 8px 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .question-item {
+    min-width: 170px;
+    margin-bottom: 0;
+  }
+
+  .question-content {
+    min-height: 520px;
+    padding: 14px;
+  }
+
+  .question-area,
+  .empty-state {
+    padding: 20px 16px;
+  }
+
+  .question-text {
+    font-size: 18px;
+  }
+
+  .toolbar {
+    flex-wrap: wrap;
   }
 }
 </style>

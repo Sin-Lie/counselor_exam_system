@@ -1,17 +1,10 @@
 <template>
-  <div class="exam-check-page">
-    <div class="page-header">
-      <div class="header-left">
-        <h1>试卷检查</h1>
-        <p>查看考生试卷，并在开考前修改需要纠正的题目</p>
-      </div>
-      <div class="header-right">
-        <el-button @click="handleBack" class="back-button">
-          <el-icon :size="18"><ArrowLeft /></el-icon>
-          返回
-        </el-button>
-      </div>
-    </div>
+  <div class="exam-check-page app-page">
+    <PageHeader
+      eyebrow="PAPER INSPECTION"
+      title="试卷检查"
+      description="按考试查阅考生试卷，并在开考前修正需要纠正的题目。"
+    />
 
     <div class="exam-select-section">
       <el-card class="select-card">
@@ -276,6 +269,7 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, Refresh, Document, Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { getExamList } from '@/api/system'
+import PageHeader from '@/components/ui/PageHeader.vue'
 import { getPaperReview, updatePaperQuestion, getExamUserStatus, exportExamStudents } from '@/api/exam'
 import { useExamStore } from '@/stores/exam'
 
@@ -612,7 +606,6 @@ loadExamList()
 
 <style scoped>
 .exam-check-page {
-  padding: 20px;
   min-height: 100%;
 }
 

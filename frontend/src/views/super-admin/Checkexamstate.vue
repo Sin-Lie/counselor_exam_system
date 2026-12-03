@@ -1,21 +1,17 @@
 <template>
-  <div class="checkexamstate-page">
-    <div class="page-header">
-      <div class="header-left">
-        <h1>考试监控</h1>
-        <p>实时监控考试状态和进度</p>
-      </div>
-      <div class="header-right">
-        <el-button @click="handleRefresh" :loading="listLoading" type="primary">
-          <el-icon :size="18"><Refresh /></el-icon>
-          刷新
+  <div class="checkexamstate-page app-page">
+    <PageHeader
+      eyebrow="EXAMINATION MONITOR"
+      title="考试监控"
+      description="实时查看考试状态、交卷进度与批改进度，并在考试结束后发布成绩。"
+    >
+      <template #actions>
+        <el-button type="primary" :loading="listLoading" @click="handleRefresh">
+          <el-icon :size="16"><Refresh /></el-icon>
+          刷新数据
         </el-button>
-        <el-button @click="handleBack" class="back-button">
-          <el-icon :size="18"><ArrowLeft /></el-icon>
-          返回
-        </el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <div class="stats-section">
       <div class="stats-grid">
@@ -267,6 +263,7 @@ import { useRouter } from 'vue-router';
 import { ArrowLeft, Clock, Timer, Check, Document, Refresh, FullScreen, Close } from '@element-plus/icons-vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { getExamList } from '@/api/system';
+import PageHeader from '@/components/ui/PageHeader.vue';
 import { getExamUserStatus } from '@/api/exam';
 import { publishScores } from '@/api/correct';
 
@@ -479,9 +476,8 @@ function formatDateTime(datetime) {
 
 <style scoped>
 .checkexamstate-page {
-  padding: 20px;
   min-height: 100%;
-  background: #f5f7fa;
+  background: transparent;
 }
 
 .page-header {
@@ -838,5 +834,65 @@ function formatDateTime(datetime) {
 /* 全屏模式下标题更大 */
 :deep(.el-dialog.is-fullscreen) .dialog-title {
   font-size: 48px;
+}
+
+/* 统一监控页配色，避免旧版高饱和渐变打断整体视觉。 */
+.stat-card,
+.filter-tabs {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-card {
+  padding: 18px 20px;
+}
+
+.stat-card.ongoing .stat-icon,
+.stat-card.pending .stat-icon,
+.stat-card.completed .stat-icon,
+.stat-card.total .stat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px 10px 10px 3px;
+  background: var(--surface-muted);
+}
+
+.stat-card.ongoing .stat-icon {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.stat-card.pending .stat-icon {
+  color: var(--amber);
+  background: var(--amber-soft);
+}
+
+.stat-card.completed .stat-icon {
+  color: var(--jade);
+  background: var(--jade-soft);
+}
+
+.stat-card.total .stat-icon {
+  color: var(--ink-800);
+  background: var(--info-soft);
+}
+
+.stat-value {
+  color: var(--ink-950);
+  font-family: var(--font-display);
+}
+
+.stat-label {
+  color: var(--ink-600);
+}
+
+.filter-tabs {
+  padding: 5px 14px;
+}
+
+.stats-section {
+  margin-bottom: 16px;
 }
 </style>

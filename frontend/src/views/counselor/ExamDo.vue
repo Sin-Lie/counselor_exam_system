@@ -1,173 +1,229 @@
-/** * 考试答题页面组件 * 提供考试答题功能 *
-采用左窄右宽分栏布局：左侧为考生信息+倒计时+答题卡，右侧为主做题区 */
 <template>
-  <div class="exam-do-page">
-    <!-- 加载状态 -->
-    <div v-if="loading" class="loading-container">
-      <el-icon class="loading-icon"><Loading /></el-icon>
-      <div class="loading-text">加载中...</div>
+  <div class="exam-focus-page">
+    <div v-if="loading" class="exam-loading" role="status" aria-live="polite">
+      <AppBrand />
+      <span class="loading-line" aria-hidden="true"></span>
+      <p>正在整理试卷，请稍候</p>
     </div>
 
-    <!-- 考试内容：左窄右宽分栏 -->
-    <div v-else-if="questions.length > 0" class="exam-content">
-      <!-- ========== 左侧辅助区（窄） ========== -->
-      <div class="left-panel">
-        <!-- 上方白色框：考生信息 + 倒计时 -->
-        <div class="card-info">
-          <div class="student-name">{{ userName }}</div>
-          <span class="timer-label">剩余时间</span>
-          <span class="timer-display" :class="{ warning: timeRemaining <= 300 }">
-            {{ formattedTime }}
-          </span>
+    <template v-else-if="questions.length > 0">
+      <header class="exam-topbar">
+        <div class="exam-identity">
+          <AppBrand compact />
+          <div class="exam-identity__copy">
+            <span class="exam-kicker">FOCUSED ASSESSMENT</span>
+            <strong>{{ examTitle }}</strong>
+          </div>
         </div>
+        <div class="candidate-meta">
+          <span class="candidate-label">作答人</span>
+          <strong>{{ userName }}</strong>
+        </div>
+        <div class="exam-clock" :class="{ 'is-warning': timeRemaining <= 300 }" role="timer" aria-label="考试剩余时间">
+          <el-icon aria-hidden="true"><Clock /></el-icon>
+          <div>
+            <span>剩余时间</span>
+            <strong class="mono-data">{{ formattedTime }}</strong>
+          </div>
+        </div>
+      </header>
 
-        <!-- 下方白色框：答题卡 -->
-        <div class="card-answer-sheet">
-          <!-- 考试基础信息 -->
-          <div class="exam-info-text">共 {{ totalQuestions }} 题 | 总计 {{ totalScore }} 分</div>
-          <!-- 题号按钮区：一行五题 -->
-          <div class="question-grid">
-            <div
+      <main class="exam-layout">
+        <aside class="answer-sheet surface-panel" aria-label="答题卡">
+          <div class="sheet-heading">
+            <div>
+              <span class="section-index">ANSWER SHEET</span>
+              <h2>答题卡</h2>
+            </div>
+            <span class="sheet-count mono-data">{{ answeredCount }}/{{ totalQuestions }}</span>
+          </div>
+
+          <el-progress
+            :percentage="progressPercent"
+            :stroke-width="5"
+            :show-text="false"
+            aria-label="答题完成进度"
+          />
+          <p class="sheet-summary">共 {{ totalQuestions }} 题，总分 {{ totalScore }} 分</p>
+
+          <div class="question-grid" aria-label="选择题号跳转">
+            <button
               v-for="i in totalQuestions"
               :key="i"
+              type="button"
               class="question-num-btn"
               :class="getQuestionBtnClass(i)"
+              :aria-label="`第 ${i} 题${getQuestionBtnClass(i).answered ? '，已作答' : ''}`"
+              :aria-current="i === currentQuestion ? 'step' : undefined"
               @click="goToQuestion(i)"
             >
               {{ i }}
-            </div>
+            </button>
           </div>
-          <!-- 底部交卷按钮 -->
-          <button class="btn-submit-card" @click="submitExam">交卷</button>
-        </div>
-      </div>
 
-      <!-- ========== 右侧主做题区（宽） ========== -->
-      <div class="right-panel">
-        <div class="card-main">
-          <!-- 题目内容区 -->
-          <div class="question-body">
-            <!-- 题目标题栏：左侧题型 + 题目 + 右侧分值 -->
-            <div class="question-header">
-              <!-- 左侧：题型标签 -->
-              <span class="question-type-tag">{{
-                getQuestionTypeText(currentQuestionData.question_type)
-              }}</span>
-              <!-- 中间：题号和题干 -->
-              <span class="question-title">
-                第 {{ currentQuestion }} 题：{{ currentQuestionData.title || '加载中...' }}
+          <div class="sheet-legend" aria-label="答题卡图例">
+            <span><i class="legend-dot is-answered"></i>已作答</span>
+            <span><i class="legend-dot"></i>未作答</span>
+            <span><i class="legend-dot is-current"></i>当前题</span>
+          </div>
+
+          <div class="submit-area">
+            <p>提交后将无法修改答案，请先检查答题卡。</p>
+            <el-button type="primary" size="large" @click="submitExam()">
+              提交试卷
+            </el-button>
+          </div>
+        </aside>
+
+        <section class="question-panel surface-panel" aria-labelledby="current-question-title">
+          <div class="question-meta">
+            <div class="question-meta__left">
+              <span class="question-sequence mono-data">
+                QUESTION {{ String(currentQuestion).padStart(2, '0') }}
+                <i>/</i> {{ String(totalQuestions).padStart(2, '0') }}
               </span>
-              <!-- 右侧：分值 -->
-              <span class="question-score">({{ currentQuestionData.score || 0 }}分)</span>
+              <span class="question-type-tag">{{ getQuestionTypeText(currentQuestionData.question_type) }}</span>
             </div>
+            <span class="question-score">{{ currentQuestionData.score || 0 }} 分</span>
+          </div>
 
-            <!-- 选择题选项区域 -->
-            <div v-if="currentQuestionData.type !== 'essay'" class="options-list">
-              <div
+          <div class="question-body">
+            <h1 id="current-question-title" class="question-title">
+              {{ currentQuestionData.title || '题目加载中...' }}
+            </h1>
+            <p class="question-instruction">{{ questionInstruction }}</p>
+
+            <div
+              v-if="currentQuestionData.type !== 'essay'"
+              class="options-list"
+              :role="currentQuestionData.type === 'multi' ? 'group' : 'radiogroup'"
+              aria-label="本题选项"
+            >
+              <button
                 v-for="option in options"
                 :key="option.key"
+                type="button"
                 class="option-item"
                 :class="{ selected: isOptionSelected(option.key) }"
+                :role="currentQuestionData.type === 'multi' ? 'checkbox' : 'radio'"
+                :aria-checked="isOptionSelected(option.key)"
                 @click="selectOption(option.key)"
               >
                 <span class="option-key">{{ option.key }}</span>
-                <!-- 图片选项：使用缓存的 Blob URL 渲染 -->
                 <img
                   v-if="isImagePath(option.text)"
                   :src="getOptionImageUrl(option.text, currentQuestionData.question_id, option.key)"
                   class="option-image"
-                  alt="选项图片"
+                  :alt="`选项 ${option.key} 图片`"
                 />
-                <!-- 文本选项：直接显示 -->
                 <span v-else class="option-text">{{ option.text }}</span>
-              </div>
+                <span class="option-indicator" aria-hidden="true">
+                  <el-icon v-if="isOptionSelected(option.key)"><Check /></el-icon>
+                </span>
+              </button>
             </div>
 
-            <!-- 简答题输入区域 -->
             <div v-else class="essay-area">
+              <label class="essay-label" for="exam-essay-answer">作答区</label>
               <el-input
+                id="exam-essay-answer"
                 v-model="answers[currentQuestion]"
                 type="textarea"
-                :rows="6"
+                :rows="10"
                 :maxlength="1500"
-                placeholder="请在此输入您的答案（最多1500字）..."
+                placeholder="请在此输入答案，注意条理清晰、表述完整。"
                 class="essay-input"
                 :show-word-limit="false"
+                aria-label="简答题答案"
               />
-              <!-- 字数统计 -->
-              <div class="word-count">{{ answers[currentQuestion]?.length || 0 }}/1500</div>
+              <div class="essay-caption">
+                <span>答案会在手动保存或交卷时提交</span>
+                <span class="mono-data">{{ answers[currentQuestion]?.length || 0 }} / 1500</span>
+              </div>
             </div>
           </div>
 
-          <!-- 底部导航操作区 -->
-          <div class="bottom-nav">
-            <button
-              class="btn-prev"
-              :class="{ disabled: currentQuestion === 1 }"
+          <footer class="question-actions">
+            <el-button
+              class="nav-button"
+              :disabled="currentQuestion === 1"
               @click="prevQuestion"
             >
+              <el-icon><ArrowLeft /></el-icon>
               上一题
-            </button>
-            <button class="btn-save" @click="saveCurrentAnswer">保存答案</button>
-            <button class="btn-next" :class="{ disabled: isLastQuestion }" @click="nextQuestion">
+            </el-button>
+            <el-button class="save-button" @click="saveCurrentAnswer">
+              <el-icon><Finished /></el-icon>
+              保存答案
+            </el-button>
+            <el-button class="nav-button" type="primary" :disabled="isLastQuestion" @click="nextQuestion">
               下一题
-            </button>
-          </div>
-        </div>
-      </div>
+              <el-icon><ArrowRight /></el-icon>
+            </el-button>
+          </footer>
+        </section>
+      </main>
+    </template>
+
+    <div v-else class="exam-empty surface-panel">
+      <el-empty description="暂无考试数据">
+        <el-button type="primary" @click="goToExamStatus">返回考试列表</el-button>
+      </el-empty>
     </div>
 
-    <!-- 空状态 -->
-    <div v-else class="empty-container">
-      <el-empty description="暂无考试数据" />
-    </div>
-
-    <!-- ========== 交卷结果展示 ========== -->
-    <div v-if="hasSubmitted" class="exam-result-overlay">
-      <div class="result-card">
-        <!-- 完成图标 -->
-        <div class="result-icon">
-          <el-icon :size="48"><CircleCheckFilled /></el-icon>
+    <div
+      v-if="hasSubmitted"
+      class="exam-result-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="exam-result-title"
+    >
+      <div class="result-card surface-panel">
+        <span class="result-kicker">ASSESSMENT COMPLETE</span>
+        <div class="result-icon" aria-hidden="true">
+          <el-icon :size="42"><CircleCheckFilled /></el-icon>
         </div>
-        <!-- 标题 -->
-        <h2 class="result-title">考试结束，交卷成功</h2>
-        <!-- 客观题得分 -->
+        <h2 id="exam-result-title">答卷已提交</h2>
+        <p class="result-subtitle">本场考试已结束，感谢你认真完成作答。</p>
         <div class="result-score-box">
-          <div class="score-item">
-            <span class="score-label">客观题得分</span>
-            <span class="score-value">{{ submissionResult.objective_score ?? '--' }}</span>
-            <span class="score-unit">分</span>
-          </div>
+          <span>客观题得分</span>
+          <div><strong class="mono-data">{{ submissionResult.objective_score ?? '--' }}</strong><small>分</small></div>
         </div>
-        <!-- 提示文字 -->
-        <p class="result-note">主观题答卷已提交，请等待管理员批改后查看完整成绩</p>
-        <!-- 返回按钮 -->
-        <button class="btn-back" @click="goToExamStatus">返回考试列表</button>
+        <p class="result-note">主观题答卷已提交，请等待管理员批改后查看完整成绩。</p>
+        <el-button type="primary" size="large" @click="goToExamStatus">返回考试列表</el-button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue' // 引入Vue响应式API和生命周期钩子
-import { useRouter, useRoute } from 'vue-router' // 引入Vue Router
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import {
   enterExam,
   getExamDetail,
   getSavedAnswers,
   saveAnswer,
   submitExam as submitExamAPI,
-} from '@/api/exam' // 引入考试相关API
-import { useExamStore } from '@/stores/exam' // 引入考试状态管理
-import { ElMessage, ElEmpty, ElIcon, ElMessageBox } from 'element-plus' // 引入Element Plus组件
-import { Loading, CircleCheckFilled } from '@element-plus/icons-vue' // 引入Loading图标和勾选图标
-import { AntiCheatEngine } from '@/utils/antiCheat' // 引入防作弊引擎
+} from '@/api/exam'
+import { useExamStore } from '@/stores/exam'
+import { ElMessage, ElEmpty, ElIcon, ElMessageBox } from 'element-plus'
+import {
+  Loading,
+  CircleCheckFilled,
+  Clock,
+  Check,
+  ArrowLeft,
+  ArrowRight,
+  Finished,
+} from '@element-plus/icons-vue'
+import { AntiCheatEngine } from '@/utils/antiCheat'
+import AppBrand from '@/components/ui/AppBrand.vue'
 
-const router = useRouter() // 获取路由导航实例
-const route = useRoute() // 获取路由信息
-const examStore = useExamStore() // 获取考试状态管理实例
+const router = useRouter()
+const route = useRoute()
+const examStore = useExamStore()
 
-// 考试人姓名（从localStorage获取，与考试状态界面保持一致）
 const userName = computed(() => {
   const userInfo = localStorage.getItem('userInfo')
   if (userInfo) {
@@ -181,59 +237,30 @@ const userName = computed(() => {
   return '辅导员'
 })
 
-// 加载状态
 const loading = ref(true)
-
-// 考试数据
 const examData = ref(null)
 const paperId = ref(null)
 const questions = ref([])
-
-// 总题目数
-const totalQuestions = computed(() => {
-  return questions.value.length
-})
-
-const totalScore = computed(function () {
-  return questions.value.reduce(function (sum, q) {
-    return sum + (q.score || 0)
-  }, 0)
-})
-
-// 当前题目索引
+const totalQuestions = computed(() => questions.value.length)
+const totalScore = computed(() => questions.value.reduce((sum, q) => sum + (q.score || 0), 0))
+const examTitle = computed(() => examData.value?.exam_name || examData.value?.data?.exam_name || '考试作答')
 const currentQuestion = ref(1)
-
-// 用户答案存储
 const answers = ref({})
-
-// 不认识的题目
 const dontKnowQuestions = ref([])
-
-// 收藏的题目
 const collectedQuestions = ref([])
+const isCollected = computed(() => collectedQuestions.value.includes(currentQuestion.value))
+const timeRemaining = ref(0)
+let timerInterval = null
+let examEndTime = 0
+const hasSubmitted = ref(false)
+const submissionResult = ref({})
 
-// 当前题目是否已收藏
-const isCollected = computed(() => {
-  return collectedQuestions.value.includes(currentQuestion.value)
-})
-
-// 考试倒计时（秒）
-const timeRemaining = ref(0) // 剩余时间（秒）
-let timerInterval = null // 定时器引用
-let examEndTime = 0 // 考试结束的绝对时间戳（毫秒），用于后台倒计时不中断
-
-// 交卷状态
-const hasSubmitted = ref(false) // 是否已交卷
-const submissionResult = ref({}) // 交卷结果（包含客观题分数等）
-
-// 格式化时间显示（XX:XX）
 const formattedTime = computed(() => {
-  const minutes = Math.floor(timeRemaining.value / 60) // 计算分钟数
-  const seconds = timeRemaining.value % 60 // 计算秒数
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}` // 格式化为XX:XX
+  const minutes = Math.floor(timeRemaining.value / 60)
+  const seconds = timeRemaining.value % 60
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
 })
 
-// 当前题目数据
 const currentQuestionData = computed(() => {
   const raw = questions.value[currentQuestion.value - 1]
   if (!raw) return {}
@@ -245,41 +272,47 @@ const currentQuestionData = computed(() => {
   }
 })
 
-// 选项数据
 const options = computed(() => {
   const q = currentQuestionData.value
   if (q && q.options) {
-    return Object.entries(q.options).map(([key, text]) => ({
-      key,
-      text,
-    }))
+    return Object.entries(q.options).map(([key, text]) => ({ key, text }))
   }
   return []
 })
 
-/**
- * 判断选项值是否为图片路径
- * 根据文档规范，以图片扩展名结尾的判定为图片文件路径
- * @param {string} text - 选项文本
- * @returns {boolean} 是否为图片路径
- */
+const answeredCount = computed(() => {
+  return Object.values(answers.value).filter((answer) => {
+    if (Array.isArray(answer)) return answer.length > 0
+    return answer !== undefined && answer !== null && answer !== ''
+  }).length
+})
+const progressPercent = computed(() => {
+  return totalQuestions.value ? Math.round((answeredCount.value / totalQuestions.value) * 100) : 0
+})
+const questionInstruction = computed(() => {
+  const instructions = {
+    single: '请选择一个最符合题意的选项。',
+    multi: '本题为多选题，请选择所有符合题意的选项。',
+    multiple: '本题为多选题，请选择所有符合题意的选项。',
+    judge: '请判断下列说法是否正确。',
+    blank: '请根据题意填写答案。',
+    essay: '请完整填写答案，最多 1500 字。',
+  }
+  return instructions[currentQuestionData.value.type] || '请阅读题干后作答。'
+})
+
 function isImagePath(text) {
-  if (!text || typeof text !== 'string') return false // 空值或非字符串
-  const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'] // 图片扩展名列表
-  const lowerText = text.toLowerCase() // 转小写比较
-  return imageExtensions.some((ext) => lowerText.endsWith(ext)) // 匹配任意图片扩展名
+  if (!text || typeof text !== 'string') return false
+  const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp']
+  const lowerText = text.toLowerCase()
+  return imageExtensions.some((ext) => lowerText.endsWith(ext))
 }
 
-/**
- * 获取题型文字描述
- * @param {string} type - 题型英文标识
- * @returns {string} 题型中文名称
- */
 function getQuestionTypeText(type) {
   const typeMap = {
     single: '单选题',
     multiple: '多选题',
-    multi: '多选题', // 兼容后端返回的 multi 格式
+    multi: '多选题',
     judge: '判断题',
     blank: '填空题',
     essay: '问答题',
@@ -287,46 +320,22 @@ function getQuestionTypeText(type) {
   return typeMap[type] || type || '未知题型'
 }
 
-/**
- * 获取选项图片的URL
- * 优先使用预加载缓存的Blob URL，未缓存时拼接后端URL
- * @param {string} path - 图片路径（相对于 media/ 目录）
- * @param {string|number} questionId - 题目ID
- * @param {string} optionKey - 选项键（A/B/C/D）
- * @returns {string} 图片URL
- */
 function getOptionImageUrl(path, questionId, optionKey) {
-  // 尝试从缓存中获取Blob URL
   const cachedUrl = examStore.getCachedImage(questionId, optionKey, path)
-  if (cachedUrl) {
-    return cachedUrl // 返回预加载的Blob URL
-  }
-  // 未缓存时拼接后端媒体文件URL（兜底方案）
-  // 去除路径中可能已存在的 media/ 前缀，避免重复拼接
-  let cleanPath = path.replace(/^\/?media\//, '') // 去除开头的 media/ 或 /media/
-  return `/media/${cleanPath}` // 直接使用 /media/ 路径，由 Vite 代理转发到后端
+  if (cachedUrl) return cachedUrl
+  const cleanPath = path.replace(/^\/?media\//, '')
+  return `/media/${cleanPath}`
 }
 
-/**
- * 判断是否为最后一题
- */
-const isLastQuestion = computed(() => {
-  return currentQuestion.value === totalQuestions.value
-})
-
-// 是否为模拟练习模式（根据URL参数判断）
-const isPracticeMode = computed(() => {
-  return route.query.mode === 'practice'
-})
-
-// 防作弊引擎
+const isLastQuestion = computed(() => currentQuestion.value === totalQuestions.value)
+const isPracticeMode = computed(() => route.query.mode === 'practice')
 const antiCheatEngine = ref(null)
 
 function setupAntiCheat() {
   antiCheatEngine.value = new AntiCheatEngine({
-    maxLeaveCount: 3, // 最大切屏3次
-    examStore: examStore, // 考试状态管理
-    paperId: paperId.value, // 当前试卷ID，用于异常上报（避免传null到后端）
+    maxLeaveCount: 3,
+    examStore,
+    paperId: paperId.value,
     onLeave: (info) => {
       if (info.isFirst) {
         ElMessage.warning('检测到您离开了考试页面，考试期间请勿切屏！')
@@ -349,7 +358,6 @@ function setupAntiCheat() {
       examStore.reportException('abnormal_resize', `窗口从${info.initialWidth}缩放至${info.currentWidth}`)
     },
     onReFocus: () => {
-      // 防止多次弹窗叠加
       if (window._antiCheatConfirming) return
       window._antiCheatConfirming = true
       ElMessageBox.confirm('检测到您刚刚离开了考试页面，请确认是本人作答', '身份确认', {
@@ -374,7 +382,6 @@ function setupAntiCheat() {
   antiCheatEngine.value.start()
 }
 
-// 组件挂载时获取考试数据
 onMounted(async () => {
   const examId = route.query.examId
   if (!examId) {
@@ -384,36 +391,27 @@ onMounted(async () => {
   }
 
   try {
-    // 获取考试详情，包含剩余时间
     const detailResponse = await getExamDetail(examId)
     if (detailResponse.code === 200) {
       examData.value = detailResponse
-      // 使用后端返回的剩余时间（秒）
       timeRemaining.value = detailResponse.remaining_time || 0
     }
 
-    // 进入考试，获取试卷数据
     const response = await enterExam(examId)
-
     if (response.code === 200) {
       paperId.value = response.paper_id
-      // 转换字段名以匹配组件期望
-      // 兼容 by_student 模式：question_groups 按学生分组，扁平化为统一 questions 数组
       let rawQuestions = []
       if (response.question_groups && response.question_groups.length > 0) {
-        rawQuestions = response.question_groups.flatMap(function (group) {
-          return group.questions || []
-        })
+        rawQuestions = response.question_groups.flatMap((group) => group.questions || [])
       } else {
         rawQuestions = response.questions || []
       }
-      questions.value = rawQuestions.map(function (q) {
+      questions.value = rawQuestions.map((q) => {
         q.type = q.question_type
         q.content = q.title
         return q
       })
 
-      // 考前预加载之后如果替换了照片，按开考时的试卷补载。
       const hasUncachedImage = rawQuestions.some((question) =>
         Object.entries(question.options || {}).some(([key, value]) =>
           isImagePath(value) && !examStore.getCachedImage(question.question_id, key, value),
@@ -423,28 +421,18 @@ onMounted(async () => {
         await examStore.preloadExamImages(paperId.value, true)
       }
 
-      // 恢复已保存的答案
       if (paperId.value) {
         try {
           const savedAnswersResponse = await getSavedAnswers(paperId.value)
           if (savedAnswersResponse.code === 200 && savedAnswersResponse.answers) {
-            // 将多选题的字符串答案转换为数组
             const restoredAnswers = {}
             Object.keys(savedAnswersResponse.answers).forEach((key) => {
               const answer = savedAnswersResponse.answers[key]
               const questionIndex = questions.value.findIndex((q) => q.question_id === Number(key))
-
-              // 如果找到对应的题目，使用题目序号（从1开始）作为key
               if (questionIndex !== -1) {
-                const questionNumber = questionIndex + 1 // 题目序号从1开始
+                const questionNumber = questionIndex + 1
                 const question = questions.value[questionIndex]
-
-                // 多选题答案转换为数组
-                if (
-                  question &&
-                  question.question_type === 'multi' &&
-                  typeof answer === 'string'
-                ) {
+                if (question && question.question_type === 'multi' && typeof answer === 'string') {
                   restoredAnswers[questionNumber] = answer ? answer.split(',') : []
                 } else {
                   restoredAnswers[questionNumber] = answer
@@ -459,13 +447,8 @@ onMounted(async () => {
         }
       }
 
-      // 启动计时器
       startTimer()
-
-      // 监听页面可见性变化，切回前台时立即同步倒计时
       document.addEventListener('visibilitychange', handleVisibilitySync)
-
-      // 启动防作弊引擎
       setupAntiCheat()
     } else {
       ElMessage.error(response.msg || '进入考试失败')
@@ -480,272 +463,167 @@ onMounted(async () => {
   }
 })
 
-// 启动计时器
 function startTimer() {
-  // 记录考试结束的绝对时间戳（当前时间 + 剩余秒数），确保后台也能准确倒计时
   examEndTime = Date.now() + timeRemaining.value * 1000
-
   timerInterval = setInterval(() => {
-    // 基于绝对时间戳计算剩余秒数，而非每次减1
-    // 这样即使浏览器在后台节流了setInterval，回来后也能正确计算
-    const remaining = Math.max(0, Math.ceil((examEndTime - Date.now()) / 1000)) // 向上取整，避免显示为0后还没到时间
+    const remaining = Math.max(0, Math.ceil((examEndTime - Date.now()) / 1000))
     timeRemaining.value = remaining
-
     if (remaining <= 0) {
-      // 时间到，自动提交
-      clearInterval(timerInterval) // 清除定时器
+      clearInterval(timerInterval)
       timerInterval = null
       examEndTime = 0
       ElMessage.warning('考试时间已到，系统将自动提交！')
-      submitExam(true) // 传入true跳过确认弹窗，直接自动交卷
+      submitExam(true)
     }
-  }, 500) // 每500ms检查一次，保证显示精度同时减少性能消耗
+  }, 500)
 }
 
-/**
- * 页面可见性变化处理
- * 当用户从后台切回考试页面时，立即同步倒计时
- */
 function handleVisibilitySync() {
-  if (document.hidden || !examEndTime) return // 页面隐藏或未开始计时，不处理
-  const remaining = Math.max(0, Math.ceil((examEndTime - Date.now()) / 1000)) // 基于绝对时间戳重新计算
+  if (document.hidden || !examEndTime) return
+  const remaining = Math.max(0, Math.ceil((examEndTime - Date.now()) / 1000))
   timeRemaining.value = remaining
   if (remaining <= 0) {
-    // 时间已到，立即触发交卷
     if (timerInterval) {
-      clearInterval(timerInterval) // 清除定时器
+      clearInterval(timerInterval)
       timerInterval = null
     }
     examEndTime = 0
     ElMessage.warning('考试时间已到，系统将自动提交！')
-    submitExam(true) // 直接交卷
+    submitExam(true)
   }
 }
 
-/**
- * 获取题目按钮样式类
- * @param {number} index - 题目序号
- * @returns {object} 样式类对象
- */
 function getQuestionBtnClass(index) {
   const isCurrent = index === currentQuestion.value
-  const hasAnswer =
-    answers.value[index] !== undefined &&
-    answers.value[index] !== null &&
-    answers.value[index] !== ''
-
+  const answer = answers.value[index]
+  const hasAnswer = Array.isArray(answer)
+    ? answer.length > 0
+    : answer !== undefined && answer !== null && answer !== ''
   return {
-    current: isCurrent, // 当前题目：蓝色高亮
-    answered: hasAnswer && !isCurrent, // 已作答：绿色
-    unanswered: !hasAnswer && !isCurrent, // 未作答：白色
+    current: isCurrent,
+    answered: hasAnswer && !isCurrent,
+    unanswered: !hasAnswer && !isCurrent,
   }
 }
 
-/**
- * 标记为不认识
- */
 function markAsDontKnow() {
   const q = currentQuestion.value
-  if (!dontKnowQuestions.value.includes(q)) {
-    dontKnowQuestions.value.push(q)
-  }
-  // 显示正确答案
+  if (!dontKnowQuestions.value.includes(q)) dontKnowQuestions.value.push(q)
   const correctAnswer = currentQuestionData.value.answer
   ElMessage.info(`正确答案：${correctAnswer}`)
-  // 自动标错
   answers.value[q] = 'WRONG'
-  // 自动跳转到下一题
-  if (!isLastQuestion.value) {
-    nextQuestion()
-  }
+  if (!isLastQuestion.value) nextQuestion()
 }
 
-/**
- * 切换收藏状态
- */
 function toggleCollect() {
   const q = currentQuestion.value
   const index = collectedQuestions.value.indexOf(q)
   if (index > -1) {
-    // 取消收藏
     collectedQuestions.value.splice(index, 1)
     ElMessage.info('已取消收藏')
   } else {
-    // 添加收藏
     collectedQuestions.value.push(q)
     ElMessage.success('收藏成功')
   }
 }
 
-/**
- * 切换到指定题目
- * @param {number} index - 题目序号
- */
 function goToQuestion(index) {
   currentQuestion.value = index
 }
 
-/**
- * 选择选项
- * @param {string} key - 选项键值
- */
 function selectOption(key) {
   const q = currentQuestionData.value
   if (q.type === 'multi') {
-    // 多选题：支持多选
-    if (!answers.value[currentQuestion.value]) {
-      answers.value[currentQuestion.value] = []
-    }
+    if (!answers.value[currentQuestion.value]) answers.value[currentQuestion.value] = []
     const currentAnswers = answers.value[currentQuestion.value]
     const index = currentAnswers.indexOf(key)
-    if (index > -1) {
-      // 已选中则取消
-      currentAnswers.splice(index, 1)
-    } else {
-      // 未选中则添加
-      currentAnswers.push(key)
-    }
-    // 触发响应式更新
+    if (index > -1) currentAnswers.splice(index, 1)
+    else currentAnswers.push(key)
     answers.value[currentQuestion.value] = [...currentAnswers]
   } else {
-    // 单选题：直接替换
     answers.value[currentQuestion.value] = key
   }
 }
 
-/**
- * 判断选项是否被选中
- * @param {string} key - 选项键值
- * @returns {boolean} 是否选中
- */
 function isOptionSelected(key) {
   const answer = answers.value[currentQuestion.value]
-  if (Array.isArray(answer)) {
-    // 多选题
-    return answer.includes(key)
-  }
-  // 单选题
+  if (Array.isArray(answer)) return answer.includes(key)
   return answer === key
 }
 
-/**
- * 收集并批量保存所有已答题目
- * 将本地的 answers 对象转换为接口格式并调用保存API
- * @param {boolean} silent - 是否静默保存（不弹提示），交卷前自动保存时设为 true
- * @returns {Promise<boolean>} 返回保存是否成功
- */
 async function collectAndSaveAnswers(silent = false) {
-  if (!paperId.value) {
-    return false
-  }
-
-  // 收集所有已答题目
+  if (!paperId.value) return false
   const answeredList = []
   for (const [questionNum, answer] of Object.entries(answers.value)) {
     if (answer !== undefined && answer !== null && answer !== '') {
-      const questionIndex = Number(questionNum) - 1 // 转换为数组索引
+      const questionIndex = Number(questionNum) - 1
       const question = questions.value[questionIndex]
       if (question && question.question_id) {
         let formattedAnswer = answer
-        // 多选题答案转换为逗号分隔字符串（已排序）
         if (question.question_type === 'multi' && Array.isArray(answer)) {
           formattedAnswer = [...answer].sort().join(',')
         }
-        answeredList.push({
-          question_id: question.question_id,
-          user_answer: formattedAnswer,
-        })
+        answeredList.push({ question_id: question.question_id, user_answer: formattedAnswer })
       }
     }
   }
 
-  // 如果没有已答题目
   if (answeredList.length === 0) {
-    if (!silent) {
-      ElMessage.warning('请先作答后再保存')
-    }
+    if (!silent) ElMessage.warning('请先作答后再保存')
     return false
   }
 
   try {
-    // 使用批量保存接口
     const response = await saveAnswer({
       paper_id: paperId.value,
       answers: answeredList,
       save_time: Date.now(),
       reconnect: false,
     })
-
     if (response.code === 200) {
-      if (!silent) {
-        ElMessage.success(`已保存 ${answeredList.length} 道题的答案`)
-      }
+      if (!silent) ElMessage.success(`已保存 ${answeredList.length} 道题的答案`)
       return true
-    } else if (response.code === 4033) {
-      if (!silent) {
-        ElMessage.error('考试已交卷，不可保存答案')
-      }
-      return false
-    } else {
-      if (!silent) {
-        ElMessage.error(response.msg || '保存答案失败')
-      }
+    }
+    if (response.code === 4033) {
+      if (!silent) ElMessage.error('考试已交卷，不可保存答案')
       return false
     }
+    if (!silent) ElMessage.error(response.msg || '保存答案失败')
+    return false
   } catch (error) {
     console.error('批量保存答案失败', error)
-    if (!silent) {
-      ElMessage.error('保存答案失败，请稍后重试')
-    }
+    if (!silent) ElMessage.error('保存答案失败，请稍后重试')
     return false
   }
 }
 
-/**
- * 批量保存所有答案（手动保存按钮触发）
- */
 async function saveCurrentAnswer() {
   await collectAndSaveAnswers(false)
 }
 
-/**
- * 上一题
- */
 function prevQuestion() {
-  if (currentQuestion.value > 1) {
-    currentQuestion.value--
-  }
+  if (currentQuestion.value > 1) currentQuestion.value--
 }
 
-/**
- * 下一题
- */
 function nextQuestion() {
-  if (!isLastQuestion.value) {
-    currentQuestion.value++
-  }
+  if (!isLastQuestion.value) currentQuestion.value++
 }
 
-/**
- * 强制交卷（不弹确认框，直接提交）
- */
 async function submitExamPaperDirectly() {
   if (timerInterval) {
     clearInterval(timerInterval)
     timerInterval = null
-    examEndTime = 0 // 清除结束时间戳
+    examEndTime = 0
   }
-
   if (!paperId.value) return
 
   try {
     await collectAndSaveAnswers(true)
     const response = await submitExamAPI(paperId.value)
     if (response.code === 200) {
-      // 交卷成功，停止防作弊引擎并退出全屏
       if (antiCheatEngine.value) {
-        antiCheatEngine.value.exitFullscreen() // 先退出全屏
-        antiCheatEngine.value.stop() // 再停止所有监控
+        antiCheatEngine.value.exitFullscreen()
+        antiCheatEngine.value.stop()
       }
       hasSubmitted.value = true
       submissionResult.value = {
@@ -755,11 +633,7 @@ async function submitExamPaperDirectly() {
   } catch (error) {
     console.error('强制交卷失败，正在恢复监控', error)
     ElMessage.error('交卷失败，请稍后重试')
-    // 恢复计时器
-    if (!timerInterval) {
-      startTimer()
-    }
-    // 交卷失败，重启防作弊引擎
+    if (!timerInterval) startTimer()
     if (antiCheatEngine.value) {
       antiCheatEngine.value.reset()
       antiCheatEngine.value.start()
@@ -767,46 +641,38 @@ async function submitExamPaperDirectly() {
   }
 }
 
-/**
- * 提交考试
- * @param {boolean} skipConfirm - 是否跳过确认弹窗（时间到自动交卷时为true）
- */
 async function submitExam(skipConfirm) {
-  if (skipConfirm === void 0) { skipConfirm = false } // 默认手动交卷需要确认
+  if (skipConfirm === void 0) skipConfirm = false
   try {
-    // 手动交卷时弹出确认框，时间到自动交卷时跳过确认
     if (!skipConfirm) {
-      await ElMessageBox.confirm('确定要提交试卷吗？提交后将无法修改答案。', '确认交卷', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+      const unanswered = totalQuestions.value - answeredCount.value
+      const message = unanswered > 0
+        ? `还有 ${unanswered} 道题未作答。确定提交试卷吗？提交后将无法修改答案。`
+        : '确定要提交试卷吗？提交后将无法修改答案。'
+      await ElMessageBox.confirm(message, '确认交卷', {
+        confirmButtonText: '确认交卷',
+        cancelButtonText: '继续检查',
         type: 'warning',
       })
     }
 
-    // 清除定时器
     if (timerInterval) {
       clearInterval(timerInterval)
       timerInterval = null
-      examEndTime = 0 // 清除结束时间戳
+      examEndTime = 0
     }
-
     if (!paperId.value) {
       ElMessage.error('缺少试卷ID')
       return
     }
 
-    // 交卷前自动保存所有答案
     await collectAndSaveAnswers(true)
-
     const response = await submitExamAPI(paperId.value)
     if (response.code === 200) {
-      // 交卷成功，停止防作弊引擎并退出全屏
       if (antiCheatEngine.value) {
-        antiCheatEngine.value.exitFullscreen() // 先退出全屏
-        antiCheatEngine.value.stop() // 再停止所有监控
+        antiCheatEngine.value.exitFullscreen()
+        antiCheatEngine.value.stop()
       }
-
-      // 保存交卷结果，包含客观题分数等
       hasSubmitted.value = true
       submissionResult.value = {
         objective_score: response.objective_score ?? response.data?.objective_score ?? 0,
@@ -815,7 +681,6 @@ async function submitExam(skipConfirm) {
       ElMessage.error(response.msg || '提交考试失败')
     }
   } catch (error) {
-    // 用户取消提交时不显示错误信息
     if (error !== 'cancel') {
       console.error('提交考试失败', error)
       ElMessage.error('提交考试失败，请稍后重试')
@@ -823,619 +688,795 @@ async function submitExam(skipConfirm) {
   }
 }
 
-/**
- * 返回考试列表
- */
 function goToExamStatus() {
   router.push('/exam-status')
 }
 
-// 组件卸载时清除计时器
 onUnmounted(() => {
   if (timerInterval) {
     clearInterval(timerInterval)
     timerInterval = null
   }
-  examEndTime = 0 // 清除结束时间戳
-  // 移除页面可见性监听
+  examEndTime = 0
   document.removeEventListener('visibilitychange', handleVisibilitySync)
-  // 停止防作弊引擎
   if (antiCheatEngine.value) {
     antiCheatEngine.value.stop()
     antiCheatEngine.value = null
   }
-
-  // 清理缓存的图片 Blob URL，释放浏览器内存
   examStore.cleanupImages()
 })
 </script>
 
 <style scoped>
-/* ==================== 页面整体 ==================== */
-.exam-do-page {
-  display: flex; /* 弹性布局 */
-  width: 100vw; /* 宽度100%视口 */
-  height: 100vh; /* 高度100%视口 */
-  overflow: hidden; /* 溢出隐藏 */
-  position: relative; /* 相对定位 */
-  background: #f0f2f5; /* 全局浅灰背景 */
+.exam-focus-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: var(--ink-950);
+  background: var(--paper);
 }
 
-/* ==================== 考试内容：左右分栏 ==================== */
-.exam-content {
-  display: flex; /* 弹性布局，左右排列 */
-  width: 100%; /* 宽度100% */
-  height: 100%; /* 高度100% */
-  padding: 16px; /* 四周留白 */
-  gap: 16px; /* 左右面板间距 */
+.exam-loading {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 24px;
 }
 
-/* ==================== 加载状态 ==================== */
-.loading-container {
-  position: absolute; /* 绝对定位 */
+.exam-loading p {
+  margin: -8px 0 0;
+  color: var(--ink-600);
+  font-size: 13px;
+}
+
+.loading-line {
+  position: relative;
+  width: 160px;
+  height: 2px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.loading-line::after {
+  position: absolute;
+  width: 45%;
+  height: 100%;
+  background: var(--accent);
+  content: '';
+  animation: loading-slide 1.3s ease-in-out infinite;
+}
+
+.exam-topbar {
+  position: sticky;
+  z-index: 20;
   top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0; /* 撑满整个页面 */
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直方向排列 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  background: rgba(255, 255, 255, 0.9); /* 半透明白色背景 */
-  z-index: 1000; /* 层级 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  min-height: 82px;
+  align-items: center;
+  gap: 32px;
+  padding: 12px clamp(20px, 3vw, 48px);
+  border-bottom: 1px solid var(--line);
+  background: rgba(255, 254, 251, 0.96);
+  backdrop-filter: blur(12px);
 }
 
-.loading-icon {
-  font-size: 48px; /* 图标大小 */
-  color: #409eff; /* 图标颜色 */
-  animation: spin 1s linear infinite; /* 旋转动画 */
-  margin-bottom: 20px; /* 底部外边距 */
+.exam-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 15px;
 }
 
-.loading-text {
-  font-size: 18px; /* 字体大小 */
-  color: #666; /* 字体颜色 */
-  font-weight: bold; /* 字体加粗 */
+.exam-identity__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding-left: 15px;
+  border-left: 1px solid var(--line);
 }
 
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  } /* 初始状态 */
-  to {
-    transform: rotate(360deg);
-  } /* 结束状态 */
+.exam-kicker,
+.section-index,
+.result-kicker {
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
 }
 
-/* 空状态 */
-.empty-container {
-  position: absolute; /* 绝对定位 */
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0; /* 撑满 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  background: rgba(255, 255, 255, 0.9); /* 半透明背景 */
+.exam-identity__copy strong {
+  overflow: hidden;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* ==================== 左侧辅助区（窄） ==================== */
-.left-panel {
-  width: 260px; /* 固定宽度 */
-  flex-shrink: 0; /* 不缩小 */
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直排列 */
-  gap: 16px; /* 上下卡片间距 */
-  height: 100%; /* 高度撑满 */
+.candidate-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  white-space: nowrap;
 }
 
-/* ---------- 上部白色框：考生信息 + 倒计时 ---------- */
-.card-info {
-  background: #ffffff; /* 白色背景 */
-  border-radius: 12px; /* 圆角 */
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06); /* 细微阴影 */
-  padding: 24px 20px; /* 内边距 */
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直排列 */
-  align-items: center; /* 居中 */
+.candidate-label {
+  color: var(--ink-600);
+  font-size: 12px;
 }
 
-.student-name {
-  font-size: 20px; /* 字号 */
-  font-weight: 700; /* 加粗 */
-  color: #409eff; /* 蓝色 */
-  margin-bottom: 16px; /* 底部间距，增加以替代分割线 */
+.candidate-meta strong {
+  font-size: 14px;
 }
 
-.timer-label {
-  font-size: 13px; /* 字号 */
-  color: #909399; /* 灰色文字 */
-  margin-bottom: 8px; /* 底部间距 */
-  font-weight: 500; /* 中等粗细 */
+.exam-clock {
+  display: flex;
+  min-width: 166px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px 14px;
+  color: var(--ink-900);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
 }
 
-.timer-display {
-  font-size: 32px; /* 大字显示 */
-  font-weight: bold; /* 加粗 */
-  color: #409eff; /* 蓝色字体 */
-  font-family: 'Courier New', monospace; /* 等宽字体 */
-  letter-spacing: 3px; /* 字间距 */
-  padding: 12px 20px; /* 添加内边距 */
-  background: #ffffff; /* 白色背景 */
-  border-radius: 8px; /* 圆角 */
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.15); /* 淡蓝色阴影效果 */
+.exam-clock > .el-icon {
+  color: var(--ink-600);
+  font-size: 21px;
 }
 
-.timer-display.warning {
-  color: #ff4d4f; /* 警告时红色 */
-  animation: pulse 0.8s ease-in-out infinite; /* 脉冲动画 */
+.exam-clock > div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
 }
 
-@keyframes pulse {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.06);
-  }
+.exam-clock span {
+  color: var(--ink-600);
+  font-size: 10px;
 }
 
-/* ---------- 下部白色框：答题卡 ---------- */
-.card-answer-sheet {
-  background: #ffffff; /* 白色背景 */
-  border-radius: 12px; /* 圆角 */
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06); /* 细微阴影 */
-  padding: 20px 16px 20px 16px; /* 内边距 */
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直排列 */
-  flex: 1; /* 撑满剩余空间 */
-  min-height: 0; /* 允许滚动 */
+.exam-clock strong {
+  margin-top: 4px;
+  font-size: 22px;
+  letter-spacing: 0.08em;
 }
 
-/* 考试基础信息 */
-.exam-info-text {
-  font-size: 13px; /* 字号 */
-  color: #909399; /* 灰色文字 */
-  text-align: center; /* 居中 */
-  margin-bottom: 16px; /* 底部间距 */
-  font-weight: 500; /* 中等粗细 */
+.exam-clock.is-warning {
+  color: var(--danger);
+  border-color: #e6c5bd;
+  background: var(--danger-soft);
 }
 
-/* 题号网格：一行五题 */
+.exam-clock.is-warning > .el-icon,
+.exam-clock.is-warning span {
+  color: var(--danger);
+}
+
+.exam-layout {
+  display: grid;
+  width: min(100%, 1500px);
+  min-height: calc(100vh - 82px);
+  min-height: calc(100dvh - 82px);
+  grid-template-columns: 278px minmax(0, 1fr);
+  gap: 22px;
+  margin: 0 auto;
+  padding: 24px clamp(20px, 3vw, 42px) 32px;
+}
+
+.answer-sheet {
+  position: sticky;
+  top: 106px;
+  display: flex;
+  max-height: calc(100vh - 130px);
+  max-height: calc(100dvh - 130px);
+  align-self: start;
+  flex-direction: column;
+  padding: 22px;
+  box-shadow: none;
+}
+
+.sheet-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.sheet-heading h2 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.sheet-count {
+  color: var(--ink-700);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.answer-sheet :deep(.el-progress-bar__outer) {
+  background: var(--paper-deep);
+}
+
+.sheet-summary {
+  margin: 10px 0 18px;
+  color: var(--ink-600);
+  font-size: 12px;
+}
+
 .question-grid {
-  display: grid; /* 网格布局 */
-  grid-template-columns: repeat(5, 1fr); /* 一行5个 */
-  gap: 8px; /* 缩小间距 */
-  padding: 0 2px; /* 两侧微调 */
-  overflow-y: auto; /* 题多时垂直滚动 */
-  flex: 1; /* 占满中间空间 */
-  align-content: flex-start; /* 顶部对齐 */
-  overflow-x: hidden; /* 禁用水平滚动，避免出现左右滑杆 */
+  display: grid;
+  overflow-y: auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+  min-height: 80px;
+  padding: 2px 3px 8px 2px;
 }
 
-/* 题号按钮基础样式 */
 .question-num-btn {
-  width: 32px; /* 缩小按钮宽度 */
-  height: 32px; /* 缩小按钮高度 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  font-size: 12px; /* 缩小字号 */
-  font-weight: 500; /* 中等粗细 */
-  border-radius: 6px; /* 缩小圆角 */
-  cursor: pointer; /* 鼠标指针 */
-  transition: all 0.2s ease; /* 过渡效果 */
-  border: 1.5px solid #e8e8e8; /* 默认灰色边框 */
-  background: #ffffff; /* 默认白色背景 */
-  color: #606266; /* 默认灰色文字 */
-}
-
-/* 当前题目：蓝色高亮 */
-.question-num-btn.current {
-  background: #409eff; /* 蓝色背景 */
-  color: #ffffff; /* 白色文字 */
-  border-color: #409eff; /* 蓝色边框 */
-  box-shadow: 0 2px 8px rgba(64, 158, 255, 0.35); /* 蓝色阴影 */
-}
-
-/* 已作答：绿色 */
-.question-num-btn.answered {
-  background: #67c23a; /* 绿色背景 */
-  color: #ffffff; /* 白色文字 */
-  border-color: #67c23a; /* 绿色边框 */
-}
-
-/* 未作答：白色 */
-.question-num-btn.unanswered {
-  background: #ffffff; /* 白色背景 */
-  color: #606266; /* 灰色文字 */
-  border-color: #e0e0e0; /* 浅灰边框 */
+  display: grid;
+  aspect-ratio: 1;
+  min-width: 0;
+  cursor: pointer;
+  color: var(--ink-700);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  place-items: center;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
 }
 
 .question-num-btn:hover {
-  transform: scale(1.08); /* 悬停微放大 */
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); /* 悬停阴影 */
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
-.question-num-btn.current:hover {
-  transform: scale(1); /* 当前题悬停不放大 */
+.question-num-btn.answered {
+  color: var(--jade);
+  border-color: #c6ded5;
+  background: var(--jade-soft);
 }
 
-/* 底部交卷按钮 */
-.btn-submit-card {
-  margin-top: 16px; /* 顶部间距 */
-  width: 100%; /* 撑满宽度 */
-  height: 44px; /* 高度 */
-  background: #409eff; /* 蓝色背景 */
-  border: none; /* 无边框 */
-  border-radius: 8px; /* 圆角 */
-  font-size: 15px; /* 字号 */
-  font-weight: 600; /* 加粗 */
-  color: #ffffff; /* 白色文字 */
-  cursor: pointer; /* 鼠标指针 */
-  transition: all 0.25s ease; /* 过渡效果 */
-  flex-shrink: 0; /* 不缩小 */
+.question-num-btn.current {
+  color: #fff;
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.btn-submit-card:hover {
-  background: #337ecc; /* 深蓝色 */
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.4); /* 阴影 */
+.sheet-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px 13px;
+  margin-top: 16px;
+  padding-top: 15px;
+  color: var(--ink-600);
+  border-top: 1px solid var(--line);
+  font-size: 10px;
 }
 
-/* ==================== 右侧主做题区（宽） ==================== */
-.right-panel {
-  flex: 1; /* 占据剩余空间 */
-  height: 100%; /* 高度撑满 */
-  min-width: 0; /* 允许收缩 */
+.sheet-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
-.card-main {
-  background: #ffffff; /* 白色背景 */
-  border-radius: 12px; /* 圆角 */
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06); /* 细微阴影 */
-  padding: 32px 36px 24px 36px; /* 内边距 */
-  height: 100%; /* 高度撑满 */
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直排列 */
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--surface);
 }
 
-/* ==================== 题目内容区 ==================== */
-.question-body {
-  flex: 1; /* 占据中间空间 */
-  overflow-y: auto; /* 内容滚动 */
-  padding-right: 4px; /* 滚动条留白 */
+.legend-dot.is-answered {
+  border-color: #c6ded5;
+  background: var(--jade-soft);
 }
 
-/* 题目标题栏：左题型 + 中题目 + 右分值 */
-.question-header {
-  display: flex; /* flex 布局 */
-  align-items: flex-start; /* 顶部对齐 */
-  margin-bottom: 28px; /* 底部间距 */
-  flex-wrap: wrap; /* 换行 */
+.legend-dot.is-current {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
-/* 题型标签 */
+.submit-area {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.submit-area p {
+  margin: 0 0 10px;
+  color: var(--ink-600);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.submit-area .el-button {
+  width: 100%;
+}
+
+.question-panel {
+  display: flex;
+  min-width: 0;
+  min-height: calc(100vh - 138px);
+  min-height: calc(100dvh - 138px);
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.question-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px clamp(22px, 4vw, 48px);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-muted);
+}
+
+.question-meta__left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.question-sequence {
+  color: var(--ink-600);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.question-sequence i {
+  margin: 0 4px;
+  color: var(--line-strong);
+  font-style: normal;
+}
+
 .question-type-tag {
-  background: #409eff; /* 蓝色背景 */
-  color: #fff; /* 白色文字 */
-  font-size: 12px; /* 字号 */
-  font-weight: 600; /* 加粗 */
-  padding: 3px 8px; /* 内边距 */
-  border-radius: 4px; /* 圆角 */
-  flex-shrink: 0; /* 不收缩 */
-  margin-top: 2px; /* 顶部微调 */
-  margin-right: 10px; /* 与题干的间距 */
+  padding: 3px 9px;
+  color: var(--ink-800);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 600;
 }
 
-/* 题目标题文字 */
-.question-title {
-  font-size: 17px; /* 字号 */
-  font-weight: 600; /* 中等加粗 */
-  color: #303133; /* 深灰色文字 */
-  line-height: 1.8; /* 行高 */
-}
-
-/* 题目分值 */
 .question-score {
-  font-size: 15px; /* 字号 */
-  font-weight: 600; /* 加粗 */
-  color: #e6a23c; /* 橙色/警告色 */
-  flex-shrink: 0; /* 不收缩 */
-  margin-left: 8px; /* 紧贴题干右侧 */
+  flex: 0 0 auto;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
 }
 
-/* 选项列表区域 */
+.question-body {
+  width: min(100%, 970px);
+  flex: 1;
+  padding: 36px clamp(22px, 5vw, 58px) 30px;
+}
+
+.question-title {
+  margin: 0;
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: clamp(18px, 1.65vw, 23px);
+  font-weight: 700;
+  line-height: 1.85;
+  letter-spacing: 0.015em;
+  white-space: pre-wrap;
+}
+
+.question-instruction {
+  margin: 13px 0 26px;
+  color: var(--ink-600);
+  font-size: 12px;
+}
+
 .options-list {
-  display: flex; /* 弹性布局 */
-  flex-wrap: wrap; /* 自动换行 */
-  gap: 12px; /* 间距 */
-  max-width: 800px; /* 最大宽度，增加以容纳两列 */
-  width: 100%; /* 宽度100% */
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-/* 选项项 */
 .option-item {
-  background: #fafbfc; /* 浅灰底色 */
-  border: 2px solid #e8e8e8; /* 灰色边框 */
-  border-radius: 10px; /* 圆角 */
-  padding: 15px 20px; /* 内边距 */
-  cursor: pointer; /* 鼠标指针 */
-  transition: all 0.2s ease; /* 过渡效果 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  gap: 14px; /* 间距 */
-  width: calc(50% - 6px); /* 一行显示两个选项，减去一半间距 */
-  box-sizing: border-box; /* 盒模型包含内边距和边框 */
-}
-
-/* 选中选项：蓝色边框高亮 */
-.option-item.selected {
-  border-color: #409eff; /* 蓝色边框 */
-  background: linear-gradient(135deg, #ecf5ff 0%, #f0f7ff 100%); /* 渐变浅蓝底色 */
-  box-shadow: 0 2px 12px rgba(64, 158, 255, 0.2); /* 蓝色阴影 */
+  display: flex;
+  width: 100%;
+  min-height: 62px;
+  align-items: center;
+  gap: 15px;
+  padding: 13px 18px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--ink-800);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
 
 .option-item:hover {
-  border-color: #409eff; /* 悬停蓝色边框 */
-  box-shadow: 0 2px 10px rgba(64, 158, 255, 0.15); /* 悬停阴影 */
+  border-color: #bc9d90;
+  background: #fdf9f5;
 }
 
-/* 选项字母圆圈 */
+.option-item.selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px rgba(184, 81, 62, 0.06);
+}
+
 .option-key {
-  width: 32px; /* 宽度 */
-  height: 32px; /* 高度 */
-  background: #eef0f4; /* 浅灰色背景 */
-  border-radius: 50%; /* 圆形 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  font-size: 14px; /* 字号 */
-  font-weight: bold; /* 加粗 */
-  color: #606266; /* 灰色文字 */
-  transition: all 0.2s ease; /* 过渡效果 */
-  flex-shrink: 0; /* 不缩小 */
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  color: var(--ink-700);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-muted);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  place-items: center;
 }
 
 .option-item.selected .option-key {
-  background: #409eff; /* 蓝色背景 */
-  color: #ffffff; /* 白色文字 */
-  box-shadow: 0 2px 8px rgba(64, 158, 255, 0.3); /* 蓝色阴影 */
+  color: #fff;
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
-/* 选项文字 */
 .option-text {
-  flex: 1; /* 占据剩余空间 */
-  font-size: 15px; /* 字号 */
-  color: #303133; /* 深灰色文字 */
-  line-height: 1.5; /* 行高 */
+  flex: 1;
+  font-size: 15px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-/* 选项图片 */
 .option-image {
-  max-width: 100%; /* 最大宽度不超过容器 */
-  max-height: 200px; /* 最大高度限制 */
-  border-radius: 6px; /* 圆角 */
-  border: 1px solid #e8e8e8; /* 边框 */
-  object-fit: contain; /* 保持图片原始比例 */
-  flex-shrink: 0; /* 不收缩 */
+  display: block;
+  max-width: min(100%, 520px);
+  max-height: 280px;
+  flex: 1;
+  object-fit: contain;
+  object-position: left center;
+  border-radius: 3px;
 }
 
-/* ==================== 简答题输入区域 ==================== */
-.essay-area {
-  position: relative; /* 相对定位 */
-  margin-bottom: 0; /* 无底部间距 */
+.option-indicator {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  color: var(--accent);
+  place-items: center;
 }
 
-.essay-input {
-  max-width: 1200px; /* 最大宽度 */
-  width: 100%; /* 宽度100% */
-}
-
-.word-count {
-  position: absolute; /* 绝对定位 */
-  right: 12px; /* 右侧内边距 */
-  bottom: 10px; /* 底部内边距 */
-  font-size: 12px; /* 小号字体 */
-  color: #909399; /* 浅灰色 */
-  pointer-events: none; /* 禁止鼠标事件 */
-  z-index: 10; /* 层级 */
+.essay-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink-700);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .essay-input :deep(.el-textarea__inner) {
-  font-size: 15px; /* 字号 */
-  line-height: 1.8; /* 行高 */
-  border-color: #d0d0d0; /* 边框颜色 */
-  min-height: 380px; /* 最小高度 */
-  padding-right: 80px; /* 右侧留白给字数统计 */
-  padding-bottom: 30px; /* 底部留白 */
+  min-height: 320px !important;
+  padding: 18px 20px;
+  resize: vertical;
+  color: var(--ink-900);
+  background: #fffefa;
+  font-size: 15px;
+  line-height: 1.9;
 }
 
-.essay-input :deep(.el-textarea__inner:focus) {
-  border-color: #409eff; /* 聚焦蓝色边框 */
+.essay-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
+  color: var(--ink-600);
+  font-size: 11px;
 }
 
-/* ==================== 底部导航操作区 ==================== */
-.bottom-nav {
-  display: flex; /* 弹性布局 */
-  gap: 16px; /* 按钮间距 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  padding-top: 20px; /* 顶部内边距 */
-  border-top: 1px solid #f0f0f0; /* 顶部分隔线 */
-  flex-shrink: 0; /* 不缩小 */
+.question-actions {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 18px clamp(22px, 4vw, 48px);
+  border-top: 1px solid var(--line);
+  background: var(--surface-muted);
 }
 
-/* 上一题 / 下一题 / 保存答案 通用按钮样式 */
-.btn-prev,
-.btn-next,
-.btn-save {
-  width: 120px; /* 宽度 */
-  height: 44px; /* 高度 */
-  border-radius: 8px; /* 圆角 */
-  font-size: 14px; /* 字号 */
-  font-weight: 600; /* 加粗 */
-  cursor: pointer; /* 鼠标指针 */
-  transition: all 0.2s ease; /* 过渡效果 */
-  border: 1px solid #dcdfe6; /* 边框 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
+.question-actions .el-button {
+  min-height: 42px;
+  margin: 0;
 }
 
-/* 上一题按钮 */
-.btn-prev {
-  background: #ffffff; /* 白色背景 */
-  color: #606266; /* 灰色文字 */
+.question-actions .nav-button:first-child {
+  justify-self: start;
 }
 
-.btn-prev:hover:not(.disabled) {
-  border-color: #409eff; /* 悬停蓝色边框 */
-  color: #409eff; /* 悬停蓝色文字 */
+.question-actions .nav-button:last-child {
+  justify-self: end;
 }
 
-/* 保存答案按钮 */
-.btn-save {
-  background: #409eff; /* 蓝色背景 */
-  color: #ffffff; /* 白色文字 */
-  border-color: #409eff; /* 蓝色边框 */
+.save-button {
+  color: var(--ink-700);
 }
 
-.btn-save:hover {
-  background: #337ecc; /* 深蓝色 */
-  border-color: #337ecc; /* 深蓝色边框 */
+.exam-empty {
+  width: min(calc(100% - 40px), 720px);
+  margin: 60px auto;
 }
 
-/* 下一题按钮 */
-.btn-next {
-  background: #ffffff; /* 白色背景 */
-  color: #606266; /* 灰色文字 */
-}
-
-.btn-next:hover:not(.disabled) {
-  border-color: #409eff; /* 悬停蓝色边框 */
-  color: #409eff; /* 悬停蓝色文字 */
-}
-
-/* 禁用状态 */
-.btn-prev.disabled,
-.btn-next.disabled {
-  background: #f5f5f5; /* 灰色背景 */
-  border-color: #e8e8e8; /* 灰色边框 */
-  color: #c0c4cc; /* 浅灰文字 */
-  cursor: not-allowed; /* 禁用鼠标 */
-}
-
-/* ==================== 交卷结果展示遮罩层 ==================== */
 .exam-result-overlay {
-  position: fixed; /* 固定定位，覆盖全屏 */
-  top: 0;
-  left: 0;
-  width: 100vw; /* 全屏宽度 */
-  height: 100vh; /* 全屏高度 */
-  background: rgba(0, 0, 0, 0.45); /* 半透明黑色遮罩 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  z-index: 9999; /* 最高层级 */
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  display: grid;
+  padding: 20px;
+  background: rgba(23, 42, 50, 0.58);
+  backdrop-filter: blur(5px);
+  place-items: center;
 }
 
-/* 结果卡片 */
 .result-card {
-  width: 420px; /* 卡片宽度 */
-  background: #ffffff; /* 白色背景 */
-  border-radius: 16px; /* 大圆角 */
-  padding: 40px 36px 36px 36px; /* 内边距 */
-  text-align: center; /* 文字居中 */
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.15); /* 卡片阴影 */
+  width: min(100%, 460px);
+  padding: 38px 40px 34px;
+  text-align: center;
+  box-shadow: var(--shadow-md);
 }
 
-/* 完成图标 */
 .result-icon {
-  color: #67c23a; /* 成功绿色 */
-  margin-bottom: 16px; /* 底部间距 */
+  display: grid;
+  width: 72px;
+  height: 72px;
+  margin: 20px auto;
+  color: var(--jade);
+  border: 1px solid #cfe1d9;
+  border-radius: 50%;
+  background: var(--jade-soft);
+  place-items: center;
 }
 
-/* 标题 */
-.result-title {
-  font-size: 22px; /* 标题字号 */
-  font-weight: 700; /* 加粗 */
-  color: #303133; /* 深色文字 */
-  margin: 0 0 24px 0; /* 底部间距 */
+.result-card h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  letter-spacing: 0.04em;
 }
 
-/* 分数展示区 */
+.result-subtitle {
+  margin: 9px 0 24px;
+  color: var(--ink-600);
+  font-size: 13px;
+}
+
 .result-score-box {
-  background: #f0f9eb; /* 浅绿色背景 */
-  border-radius: 12px; /* 圆角 */
-  padding: 24px 20px; /* 内边距 */
-  margin-bottom: 20px; /* 底部间距 */
+  padding: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
 }
 
-/* 单条分数 */
-.score-item {
-  display: flex; /* 弹性布局 */
-  align-items: baseline; /* 基线对齐 */
-  justify-content: center; /* 水平居中 */
-  gap: 8px; /* 间距 */
+.result-score-box > span {
+  color: var(--ink-600);
+  font-size: 12px;
 }
 
-/* 分数标签 */
-.score-label {
-  font-size: 15px; /* 字号 */
-  color: #606266; /* 灰色 */
+.result-score-box > div {
+  margin-top: 6px;
+  color: var(--accent);
 }
 
-/* 分数数值 */
-.score-value {
-  font-size: 42px; /* 大号数字 */
-  font-weight: 800; /* 超粗 */
-  color: #67c23a; /* 成功绿色 */
-  line-height: 1; /* 紧凑行高 */
+.result-score-box strong {
+  font-size: 44px;
+  line-height: 1.2;
 }
 
-/* 分数单位 */
-.score-unit {
-  font-size: 16px; /* 字号 */
-  color: #67c23a; /* 成功绿色 */
-  font-weight: 600; /* 加粗 */
+.result-score-box small {
+  margin-left: 6px;
+  font-size: 14px;
 }
 
-/* 提示文字 */
 .result-note {
-  font-size: 13px; /* 小号文字 */
-  color: #909399; /* 浅灰 */
-  margin: 0 0 24px 0; /* 底部间距 */
-  line-height: 1.6; /* 行高 */
+  margin: 18px 0 24px;
+  color: var(--ink-600);
+  font-size: 12px;
 }
 
-/* 返回按钮 */
-.btn-back {
-  width: 100%; /* 全宽 */
-  height: 44px; /* 高度 */
-  background: #409eff; /* Element Plus 蓝色 */
-  color: #ffffff; /* 白色文字 */
-  border: none; /* 无边框 */
-  border-radius: 8px; /* 圆角 */
-  font-size: 15px; /* 字号 */
-  font-weight: 600; /* 加粗 */
-  cursor: pointer; /* 鼠标指针 */
-  transition: background 0.2s ease; /* 过渡动画 */
+.result-card > .el-button {
+  width: 100%;
 }
 
-.btn-back:hover {
-  background: #337ecc; /* 悬停深蓝色 */
+@keyframes loading-slide {
+  from { left: -45%; }
+  to { left: 100%; }
 }
 
-/* ==================== 响应式设计 ==================== */
-@media (max-width: 900px) {
-  .left-panel {
-    width: 220px; /* 小屏幕左侧宽度缩小 */
+@media (max-width: 960px) {
+  .exam-topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
   }
 
-  .card-main {
-    padding: 24px 20px 20px 20px; /* 减小内边距 */
+  .candidate-meta {
+    display: none;
+  }
+
+  .exam-layout {
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 16px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .answer-sheet {
+    padding: 18px;
+  }
+
+  .question-grid {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 720px) {
+  .exam-topbar {
+    position: relative;
+    min-height: 72px;
+    padding: 10px 14px;
+  }
+
+  .exam-identity {
+    gap: 10px;
+  }
+
+  .exam-identity__copy {
+    padding-left: 10px;
+  }
+
+  .exam-identity__copy strong {
+    max-width: 145px;
+    font-size: 14px;
+  }
+
+  .exam-kicker {
+    display: none;
+  }
+
+  .exam-clock {
+    min-width: 124px;
+    gap: 8px;
+    padding: 7px 9px;
+  }
+
+  .exam-clock > .el-icon {
+    font-size: 17px;
+  }
+
+  .exam-clock strong {
+    font-size: 18px;
+  }
+
+  .exam-layout {
+    display: flex;
+    min-height: auto;
+    flex-direction: column;
+    padding: 12px 12px 24px;
+  }
+
+  .question-panel {
+    min-height: calc(100dvh - 96px);
+    order: 1;
+  }
+
+  .answer-sheet {
+    position: static;
+    max-height: none;
+    order: 2;
+  }
+
+  .question-grid {
+    overflow: visible;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+
+  .question-num-btn {
+    aspect-ratio: 1;
+  }
+
+  .question-meta {
+    padding: 13px 16px;
+  }
+
+  .question-body {
+    padding: 24px 17px;
+  }
+
+  .question-title {
+    font-size: 18px;
+    line-height: 1.75;
+  }
+
+  .question-instruction {
+    margin-bottom: 20px;
+  }
+
+  .option-item {
+    min-height: 58px;
+    gap: 11px;
+    padding: 12px;
+  }
+
+  .option-text {
+    font-size: 14px;
+  }
+
+  .option-indicator {
+    display: none;
+  }
+
+  .question-actions {
+    position: sticky;
+    bottom: 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .question-actions .save-button {
+    display: none;
+  }
+
+  .question-actions .nav-button {
+    width: 100%;
+  }
+
+  .essay-caption span:first-child {
+    display: none;
+  }
+
+  .essay-caption {
+    justify-content: flex-end;
+  }
+
+  .result-card {
+    padding: 30px 24px 26px;
+  }
+}
+
+@media (max-width: 420px) {
+  .exam-identity :deep(.brand-mark) {
+    width: 34px;
+    height: 34px;
+  }
+
+  .exam-identity__copy strong {
+    max-width: 110px;
+  }
+
+  .question-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .question-meta__left {
+    gap: 8px;
   }
 }
 </style>

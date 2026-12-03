@@ -1,21 +1,17 @@
 <template>
-  <div class="question-manage-page">
-    <div class="page-header">
-      <div class="header-left">
-        <h1>题库管理</h1>
-        <p>管理题库中的题目</p>
-      </div>
-      <div class="header-right">
-        <el-button @click="handleAdd" type="primary">
-          <el-icon :size="18"><Plus /></el-icon>
+  <div class="question-manage-page app-page">
+    <PageHeader
+      eyebrow="QUESTION LIBRARY"
+      title="题库管理"
+      description="维护题干模板、参数字段与解析，管理题目的启用状态。"
+    >
+      <template #actions>
+        <el-button type="primary" @click="handleAdd">
+          <el-icon :size="16"><Plus /></el-icon>
           新增题目
         </el-button>
-        <el-button @click="handleBack" class="back-button">
-          <el-icon :size="18"><ArrowLeft /></el-icon>
-          返回
-        </el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <div class="filter-section">
       <el-card class="filter-card">
@@ -170,6 +166,7 @@ import { useRouter } from 'vue-router';
 import { ArrowLeft, Plus, Search } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
 import { getQuestionList, addQuestion, editQuestion, deleteQuestion, setQuestionStatus } from '@/api/system';
+import PageHeader from '@/components/ui/PageHeader.vue';
 
 const router = useRouter();
 const questionFormRef = ref(null);
@@ -383,9 +380,8 @@ function getTypeTagType(type) {
 
 <style scoped>
 .question-manage-page {
-  padding: 20px;
   min-height: 100%;
-  background: #f5f7fa;
+  background: transparent;
 }
 
 .page-header {

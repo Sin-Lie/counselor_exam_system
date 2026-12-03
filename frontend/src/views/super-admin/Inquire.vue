@@ -1,26 +1,25 @@
 <template>
-  <div class="inquire-page">
-    <div class="page-header">
-      <div class="header-left">
-        <h1>查询考试信息和成绩</h1>
-        <p>快速查询考生考试信息和成绩数据</p>
-      </div>
-      <div class="header-right">
-        <el-button @click="handleBack" class="back-button">
-          <el-icon :size="18"><ArrowLeft /></el-icon>
-          返回
-        </el-button>
-      </div>
-    </div>
+  <div class="inquire-page app-page">
+    <PageHeader
+      eyebrow="EXAM RECORDS / SCORES"
+      title="成绩查询"
+      description="按考试检索考生成绩、交卷与批改状态，并导出成绩档案。"
+    >
+      <template #actions>
+        <el-button @click="loadExamList"><el-icon><Refresh /></el-icon>刷新考试</el-button>
+        <el-button @click="handleBack"><el-icon><ArrowLeft /></el-icon>返回工作台</el-button>
+      </template>
+    </PageHeader>
 
-    <div class="exam-select-section">
-      <el-card class="select-card">
-        <div class="select-header">
-          <span class="select-label">选择考试：</span>
+    <el-card class="select-card archive-card" shadow="never">
+      <div class="select-header">
+        <div class="select-field">
+          <span class="select-label">考试档案</span>
           <el-select
             v-model="selectedExamId"
-            placeholder="请选择考试"
+            placeholder="请选择需要查询的考试"
             class="exam-select"
+            no-data-text="暂无可查询的考试"
             @change="handleExamChange"
           >
             <el-option
@@ -30,144 +29,105 @@
               :value="exam.exam_id"
             />
           </el-select>
-          <el-button type="primary" @click="loadExamList" class="refresh-btn">
-            <el-icon :size="16"><Refresh /></el-icon>
-            刷新
+        </div>
+        <span v-if="selectedExam" class="selection-caption">当前考试信息已载入</span>
+      </div>
+
+      <div v-if="selectedExam" class="exam-info">
+        <div class="info-item info-item--status">
+          <span class="info-label">考试状态</span>
+          <StatusBadge :status="selectedExam.exam_status" :label="getExamStatusText(selectedExam.exam_status)" />
+        </div>
+        <div class="info-item"><span class="info-label">考试时间</span><strong>{{ selectedExam.start_time || '未设置' }}</strong></div>
+        <div class="info-item"><span class="info-label">考试时长</span><strong>{{ selectedExam.duration }} 分钟</strong></div>
+        <div class="info-item"><span class="info-label">考生总数</span><strong>{{ selectedExam.total_counselors || 0 }} 人</strong></div>
+        <div class="info-item"><span class="info-label">已交卷</span><strong>{{ selectedExam.submitted_count || 0 }} 人</strong></div>
+        <div class="info-item"><span class="info-label">已批改</span><strong>{{ selectedExam.graded_count || 0 }} 人</strong></div>
+      </div>
+    </el-card>
+
+    <section v-if="selectedExamId" class="result-section surface-panel surface-panel--flush">
+      <div class="result-header">
+        <div>
+          <h2>考生成绩列表</h2>
+          <p>共 {{ total }} 条记录，成绩仅在批改完成后显示。</p>
+        </div>
+        <div class="result-actions">
+          <el-input
+            v-model="searchKeyword"
+            class="search-input"
+            placeholder="输入姓名或工号"
+            clearable
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
+          />
+          <el-button type="primary" @click="handleSearch">查询</el-button>
+          <el-button @click="handleReset">重置</el-button>
+          <el-button class="export-button" @click="handleExport" :loading="exportLoading">
+            <el-icon><Download /></el-icon>导出 Excel
           </el-button>
         </div>
+      </div>
 
-        <div v-if="selectedExam" class="exam-info">
-          <div class="info-item">
-            <span class="info-label">考试状态：</span>
-            <el-tag :type="getExamStatusType(selectedExam.exam_status)">
-              {{ getExamStatusText(selectedExam.exam_status) }}
-            </el-tag>
-          </div>
-          <div class="info-item">
-            <span class="info-label">考试时间：</span>
-            <span>{{ selectedExam.start_time }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">考试时长：</span>
-            <span>{{ selectedExam.duration }}分钟</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">考生总数：</span>
-            <span>{{ selectedExam.total_counselors }}人</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">已交卷：</span>
-            <span>{{ selectedExam.submitted_count || 0 }}人</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">已批改：</span>
-            <span>{{ selectedExam.graded_count || 0 }}人</span>
-          </div>
-        </div>
-      </el-card>
-    </div>
-
-    <div v-if="selectedExamId" class="result-section">
-      <el-card class="result-card">
-        <div class="result-header">
-          <div class="header-left">
-            <span>考生成绩列表</span>
-            <span class="count">共 {{ total }} 条记录</span>
-          </div>
-          <div class="header-right">
-            <el-input
-              v-model="searchKeyword"
-              placeholder="请输入姓名或工号"
-              clearable
-              style="width: 200px; margin-right: 10px"
-              @keyup.enter="handleSearch"
+      <el-table :data="tableData" v-loading="listLoading">
+        <el-table-column prop="teacher_name" label="考生姓名" min-width="110" />
+        <el-table-column prop="teacher_gh" label="工号" min-width="110" />
+        <el-table-column prop="department" label="部门" min-width="140" />
+        <el-table-column prop="submit_time" label="交卷时间" min-width="160">
+          <template #default="scope"><span>{{ scope.row.submit_time || '未交卷' }}</span></template>
+        </el-table-column>
+        <el-table-column prop="score" label="成绩" width="100" align="center">
+          <template #default="scope">
+            <strong v-if="getEffectiveStatus(scope.row) === 'graded'" class="score-value">{{ scope.row.score ?? '-' }}</strong>
+            <span v-else-if="scope.row.submit_time" class="muted-text">待批改</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="status" label="状态" width="120">
+          <template #default="scope">
+            <StatusBadge
+              :status="getStatusBadgeStatus(getEffectiveStatus(scope.row))"
+              :label="getStatusText(getEffectiveStatus(scope.row))"
             />
-            <el-button type="primary" @click="handleSearch">查询</el-button>
-            <el-button @click="handleReset">重置</el-button>
-            <el-button type="success" @click="handleExport" :loading="exportLoading">
-              <el-icon><Download /></el-icon>
-              导出Excel
-            </el-button>
-          </div>
-        </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="110" fixed="right">
+          <template #default="scope"><el-button link type="primary" @click="viewDetail(scope.row)">查看详情</el-button></template>
+        </el-table-column>
+        <template #empty><el-empty description="没有符合条件的考生成绩记录" :image-size="76" /></template>
+      </el-table>
 
-        <el-table :data="tableData" border v-loading="listLoading">
-          <el-table-column prop="teacher_name" label="考生姓名" />
-          <el-table-column prop="teacher_gh" label="工号" />
-          <el-table-column prop="department" label="部门" />
-          <el-table-column prop="submit_time" label="交卷时间">
-            <template #default="scope">
-              <span>{{ scope.row.submit_time || '未交卷' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="score" label="成绩">
-            <template #default="scope">
-              <span v-if="getEffectiveStatus(scope.row) === 'graded'">{{
-                scope.row.score ?? '-'
-              }}</span>
-              <span v-else-if="scope.row.submit_time">待批改</span>
-              <span v-else>-</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="status" label="状态">
-            <template #default="scope">
-              <el-tag :type="getStatusType(getEffectiveStatus(scope.row))">
-                {{ getStatusText(getEffectiveStatus(scope.row)) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作">
-            <template #default="scope">
-              <el-button size="small" @click="viewDetail(scope.row)">查看详情</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-
+      <div v-if="total > 0" class="pagination-wrapper">
         <el-pagination
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
           :current-page="currentPage"
           :page-sizes="[10, 20, 50]"
           :page-size="pageSize"
           :total="total"
           layout="total, sizes, prev, pager, next, jumper"
+          @size-change="handleSizeChange"
+          @current-change="handleCurrentChange"
         />
-      </el-card>
-    </div>
-
-    <div v-else class="empty-state">
-      <el-icon :size="64" color="#ccc"><Document /></el-icon>
-      <p>请先选择考试</p>
-    </div>
-
-    <el-dialog v-model="showDetail" title="考试详情">
-      <div v-if="selectedRow" class="detail-content">
-        <div class="detail-row">
-          <span class="detail-label">考生姓名：</span>
-          <span>{{ selectedRow.teacher_name }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">工号：</span>
-          <span>{{ selectedRow.teacher_gh }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">交卷时间：</span>
-          <span>{{ selectedRow.submit_time || '未交卷' }}</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">成绩：</span>
-          <span class="score" v-if="getEffectiveStatus(selectedRow) === 'graded'">{{
-            selectedRow.score ?? '-'
-          }}</span>
-          <span v-else>待批改</span>
-        </div>
-        <div class="detail-row">
-          <span class="detail-label">状态：</span>
-          <el-tag :type="getStatusType(getEffectiveStatus(selectedRow))">
-            {{ getStatusText(getEffectiveStatus(selectedRow)) }}
-          </el-tag>
-        </div>
       </div>
+    </section>
+
+    <el-empty v-else class="empty-panel surface-panel" description="选择一场考试后，即可查询考生成绩与交卷状态" :image-size="92" />
+
+    <el-dialog v-model="showDetail" title="考生成绩详情" width="min(520px, 92vw)">
+      <dl v-if="selectedRow" class="detail-content">
+        <div class="detail-row"><dt>考生姓名</dt><dd>{{ selectedRow.teacher_name }}</dd></div>
+        <div class="detail-row"><dt>工号</dt><dd>{{ selectedRow.teacher_gh }}</dd></div>
+        <div class="detail-row"><dt>交卷时间</dt><dd>{{ selectedRow.submit_time || '未交卷' }}</dd></div>
+        <div class="detail-row">
+          <dt>成绩</dt>
+          <dd v-if="getEffectiveStatus(selectedRow) === 'graded'" class="score-detail">{{ selectedRow.score ?? '-' }}</dd>
+          <dd v-else>待批改</dd>
+        </div>
+        <div class="detail-row">
+          <dt>当前状态</dt>
+          <dd><StatusBadge :status="getStatusBadgeStatus(getEffectiveStatus(selectedRow))" :label="getStatusText(getEffectiveStatus(selectedRow))" /></dd>
+        </div>
+      </dl>
+      <template #footer><el-button type="primary" @click="showDetail = false">完成</el-button></template>
     </el-dialog>
   </div>
 </template>
@@ -175,8 +135,10 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Refresh, Document, Download } from '@element-plus/icons-vue'
+import { ArrowLeft, Refresh, Download } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
 import { getExamList } from '@/api/system'
 import { getExamUserStatus, exportScoresExcel } from '@/api/exam'
 

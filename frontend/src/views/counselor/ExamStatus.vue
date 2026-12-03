@@ -1,21 +1,29 @@
-/** * 辅导员主页面组件 * 采用「顶部导航栏 + 左侧导航栏 + 右侧主内容区」经典后台布局 *
-蓝色主色调，简洁清爽风格 */
 <template>
   <div class="layout-container">
-    <!-- ==================== 顶部导航栏 ==================== -->
     <header class="top-navbar">
       <div class="navbar-left">
-        <span class="system-name">辅导员考试系统</span>
+        <button
+          type="button"
+          class="mobile-nav-toggle"
+          aria-label="打开功能导航"
+          :aria-expanded="mobileOpen"
+          @click="mobileOpen = true"
+        >
+          <el-icon :size="20"><Menu /></el-icon>
+        </button>
+        <AppBrand inverse />
+        <span class="navbar-divider" aria-hidden="true"></span>
+        <span class="workspace-name">辅导员工作台</span>
       </div>
       <div class="navbar-right">
         <el-dropdown trigger="click" @command="handleUserCommand">
-          <div class="user-info">
-            <div class="user-avatar">
-              <el-icon :size="18"><UserFilled /></el-icon>
-            </div>
+          <button type="button" class="user-info" aria-label="打开用户菜单">
+            <span class="user-avatar">
+              <el-icon :size="17"><UserFilled /></el-icon>
+            </span>
             <span class="user-name">{{ userName }}</span>
             <el-icon class="dropdown-arrow"><ArrowDown /></el-icon>
-          </div>
+          </button>
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="logout">退出登录</el-dropdown-item>
@@ -26,120 +34,131 @@
     </header>
 
     <div class="layout-body">
-      <!-- ==================== 左侧导航栏 ==================== -->
-      <aside class="sidebar" :class="{ collapsed: isCollapsed }">
-        <!-- 用户信息区 -->
+      <button
+        v-if="mobileOpen"
+        type="button"
+        class="nav-scrim"
+        aria-label="关闭功能导航"
+        @click="mobileOpen = false"
+      ></button>
+      <aside class="sidebar" :class="{ collapsed: isCollapsed, 'is-mobile-open': mobileOpen }">
         <div class="sidebar-user">
-          <div class="sidebar-avatar">
-            <el-icon :size="28"><UserFilled /></el-icon>
-          </div>
-          <div class="sidebar-user-info" v-show="!isCollapsed">
+          <span class="sidebar-avatar">
+            <el-icon :size="24"><UserFilled /></el-icon>
+          </span>
+          <div class="sidebar-user-info">
             <span class="sidebar-username">{{ userName }}</span>
-            <span class="sidebar-role">辅导员</span>
+            <span class="sidebar-role">辅导员 · 学习档案</span>
           </div>
+          <button
+            type="button"
+            class="sidebar-close"
+            aria-label="关闭功能导航"
+            @click="mobileOpen = false"
+          >
+            <el-icon><Close /></el-icon>
+          </button>
         </div>
 
-        <!-- 导航菜单 -->
-        <nav class="sidebar-menu">
-          <!-- 首页 -->
-          <div
+        <nav class="sidebar-menu" aria-label="辅导员功能导航">
+          <button
+            type="button"
             class="menu-item"
             :class="{ active: activeMenu === 'home' }"
             @click="switchMenu('home')"
           >
             <el-icon :size="18"><HomeFilled /></el-icon>
-            <span v-show="!isCollapsed" class="menu-text">首页</span>
-          </div>
+            <span class="menu-text">首页</span>
+          </button>
 
-          <!-- 日常练习 -->
-          <div
+          <button
+            type="button"
             class="menu-item"
             :class="{ active: activeMenu === 'practice' }"
             @click="goToPractice"
           >
             <el-icon :size="18"><EditPen /></el-icon>
-            <span v-show="!isCollapsed" class="menu-text">日常练习</span>
-          </div>
+            <span class="menu-text">日常练习</span>
+          </button>
 
-          <!-- 我的收藏 -->
-          <div
+          <button
+            type="button"
             class="menu-item"
             :class="{ active: activeMenu === 'collection' }"
             @click="goToCollection"
           >
             <el-icon :size="18"><StarFilled /></el-icon>
-            <span v-show="!isCollapsed" class="menu-text">我的收藏</span>
-          </div>
+            <span class="menu-text">我的收藏</span>
+          </button>
 
-          <!-- 考试中心（可展开子菜单） -->
           <div class="menu-group">
-            <div
+            <button
+              type="button"
               class="menu-item"
               :class="{ active: activeMenu === 'exam' }"
+              :aria-expanded="expandedMenu === 'exam'"
               @click="toggleSubMenu('exam')"
             >
               <el-icon :size="18"><Document /></el-icon>
-              <span v-show="!isCollapsed" class="menu-text">考试中心</span>
-              <el-icon
-                v-show="!isCollapsed"
-                class="submenu-arrow"
-                :class="{ rotated: expandedMenu === 'exam' }"
-              >
+              <span class="menu-text">考试中心</span>
+              <el-icon class="submenu-arrow" :class="{ rotated: expandedMenu === 'exam' }">
                 <ArrowDown />
               </el-icon>
-            </div>
-            <div class="submenu" v-show="expandedMenu === 'exam' && !isCollapsed">
-              <div
+            </button>
+            <div v-show="expandedMenu === 'exam' && !isCollapsed" class="submenu">
+              <button
+                type="button"
                 class="submenu-item"
                 :class="{ active: activeMenu === 'exam' && activeSubMenu === 'list' }"
                 @click="switchSubMenu('exam', 'list')"
               >
                 考试列表
-              </div>
+              </button>
             </div>
           </div>
 
-          <!-- 我的成绩（可展开子菜单） -->
           <div class="menu-group">
-            <div
+            <button
+              type="button"
               class="menu-item"
               :class="{ active: activeMenu === 'score' }"
+              :aria-expanded="expandedMenu === 'score'"
               @click="toggleSubMenu('score')"
             >
               <el-icon :size="18"><DataAnalysis /></el-icon>
-              <span v-show="!isCollapsed" class="menu-text">我的成绩</span>
-              <el-icon
-                v-show="!isCollapsed"
-                class="submenu-arrow"
-                :class="{ rotated: expandedMenu === 'score' }"
-              >
+              <span class="menu-text">我的成绩</span>
+              <el-icon class="submenu-arrow" :class="{ rotated: expandedMenu === 'score' }">
                 <ArrowDown />
               </el-icon>
-            </div>
-            <div class="submenu" v-show="expandedMenu === 'score' && !isCollapsed">
-              <div
+            </button>
+            <div v-show="expandedMenu === 'score' && !isCollapsed" class="submenu">
+              <button
+                type="button"
                 class="submenu-item"
                 :class="{ active: activeMenu === 'score' && activeSubMenu === 'list' }"
                 @click="switchSubMenu('score', 'list')"
               >
                 成绩列表
-              </div>
+              </button>
             </div>
           </div>
         </nav>
 
-        <!-- 折叠按钮 -->
-        <div class="collapse-btn" @click="isCollapsed = !isCollapsed">
+        <button
+          type="button"
+          class="collapse-btn"
+          :aria-label="isCollapsed ? '展开导航栏' : '收起导航栏'"
+          @click="isCollapsed = !isCollapsed"
+        >
           <el-icon :size="16">
             <DArrowLeft v-if="!isCollapsed" />
             <DArrowRight v-else />
           </el-icon>
-        </div>
+          <span v-if="!isCollapsed">收起导航</span>
+        </button>
       </aside>
 
-      <!-- ==================== 右侧主内容区 ==================== -->
       <main class="main-content">
-        <!-- 首页仪表盘 -->
         <Dashboard
           v-show="activeMenu === 'home'"
           :user-name="userName"
@@ -149,116 +168,153 @@
           @enter-exam="enterExam"
         />
 
-        <!-- 考试列表 -->
-        <div class="info-card" v-show="activeMenu === 'exam'">
-          <h2 class="card-title">考试信息</h2>
-          <div v-if="loading" class="loading-container">
-            <el-icon class="loading-icon"><Loading /></el-icon>
-            <p>加载考试列表中...</p>
-          </div>
-          <table v-else class="info-table">
-            <thead>
-              <tr>
-                <th>考试编号</th>
-                <th>考试名称</th>
-                <th>考试开始时间</th>
-                <th>考试状态</th>
-                <th>成绩</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="exam in processedExamList" :key="exam.id">
-                <td>{{ exam.id }}</td>
-                <td>{{ exam.name }}</td>
-                <td>{{ exam.time || '未知' }}</td>
-                <td>{{ exam.status }}</td>
-                <td>
-                  <span :class="exam.hasScore ? 'score-value' : 'score-pending'">
-                    {{ exam.score || '未参加' }}
-                  </span>
-                </td>
-                <td v-if="canEnterExam(exam)">
-                  <a href="#" class="action-link" @click.prevent="enterExam(exam.id)">进入考试</a>
-                </td>
-                <td v-else></td>
-              </tr>
-              <tr v-if="processedExamList.length === 0">
-                <td colspan="6" class="empty-message">暂无考试信息</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <section v-show="activeMenu === 'exam'" class="app-page content-page">
+          <PageHeader
+            eyebrow="EXAM ARCHIVE"
+            title="考试信息"
+            description="查看考试安排与当前状态，在开放时间内进入考试。"
+          />
+          <section class="info-card surface-panel surface-panel--flush" :aria-busy="loading">
+            <header class="table-heading">
+              <div>
+                <span class="section-kicker">考试安排</span>
+                <h2>全部考试</h2>
+              </div>
+              <span class="record-count">{{ processedExamList.length }} 场考试</span>
+            </header>
 
-        <!-- 我的成绩 -->
-        <div class="info-card" v-show="activeMenu === 'score' && !scoreDetailExamId">
-          <h2 class="card-title">我的成绩</h2>
-          <div v-if="scoreLoading" class="loading-container">
-            <el-icon class="loading-icon"><Loading /></el-icon>
-            <p>加载成绩列表中...</p>
-          </div>
-          <table v-else class="info-table">
-            <thead>
-              <tr>
-                <th>考试名称</th>
-                <th>总分</th>
-                <th>客观分</th>
-                <th>主观分</th>
-                <th>批改状态</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="item in scoreList" :key="item.examId">
-                <td>{{ item.examTitle }}</td>
-                <td>
-                  <span :class="item.hasScore ? 'score-value' : 'score-pending'">
-                    {{ item.totalScore }}
-                  </span>
-                </td>
-                <td>{{ item.objectiveScore }}</td>
-                <td>{{ item.subjectiveScore }}</td>
-                <td>
-                  <span :class="item.hasScore ? 'status-done' : 'status-pending'">
-                    {{ item.hasScore ? '已批改' : '待批改' }}
-                  </span>
-                </td>
-                <td>
-                  <a
-                    v-if="item.hasScore"
-                    href="#"
-                    class="action-link"
-                    @click.prevent="viewScoreDetail(item)"
-                    >查看详情</a
-                  >
-                  <span v-else class="no-action">-</span>
-                </td>
-              </tr>
-              <tr v-if="scoreList.length === 0">
-                <td colspan="6" class="empty-message">您还没有参加任何考试</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+            <div v-if="loading" class="loading-container" role="status">
+              <el-icon class="loading-icon"><Loading /></el-icon>
+              <p>正在整理考试档案…</p>
+            </div>
+            <div v-else class="table-scroll" tabindex="0">
+              <table class="info-table">
+                <caption class="sr-only">考试安排列表</caption>
+                <thead>
+                  <tr>
+                    <th>考试编号</th>
+                    <th>考试名称</th>
+                    <th>开始时间</th>
+                    <th>考试状态</th>
+                    <th>成绩</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="exam in processedExamList" :key="exam.id">
+                    <td class="mono-data exam-id">{{ exam.id }}</td>
+                    <td class="exam-name">{{ exam.name }}</td>
+                    <td class="mono-data">{{ exam.time || '未知' }}</td>
+                    <td><StatusBadge :status="exam.exam_status" :label="exam.status" /></td>
+                    <td>
+                      <span :class="exam.hasScore ? 'score-value' : 'score-pending'">
+                        {{ exam.hasScore ? exam.score : '未参加' }}
+                      </span>
+                    </td>
+                    <td>
+                      <el-button
+                        v-if="canEnterExam(exam)"
+                        type="primary"
+                        size="small"
+                        @click="enterExam(exam.id)"
+                      >
+                        进入考试
+                      </el-button>
+                      <span v-else class="no-action">—</span>
+                    </td>
+                  </tr>
+                  <tr v-if="processedExamList.length === 0">
+                    <td colspan="6" class="empty-message">暂无考试信息</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
 
-        <!-- 成绩详情 -->
-        <ScoreDetail
-          v-if="scoreDetailExamId"
-          :exam-id="scoreDetailExamId"
-          :exam-title="scoreDetailExamTitle"
-          @back="closeScoreDetail"
-        />
+        <section v-show="activeMenu === 'score' && !scoreDetailExamId" class="app-page content-page">
+          <PageHeader
+            eyebrow="SCORE ARCHIVE"
+            title="我的成绩"
+            description="回顾考试结果与批改进度，已批改的考试可查看答题详情。"
+          />
+          <section class="info-card surface-panel surface-panel--flush" :aria-busy="scoreLoading">
+            <header class="table-heading">
+              <div>
+                <span class="section-kicker">成绩记录</span>
+                <h2>考试档案</h2>
+              </div>
+              <span class="record-count">{{ scoreList.length }} 条记录</span>
+            </header>
+
+            <div v-if="scoreLoading" class="loading-container" role="status">
+              <el-icon class="loading-icon"><Loading /></el-icon>
+              <p>正在整理成绩档案…</p>
+            </div>
+            <div v-else class="table-scroll" tabindex="0">
+              <table class="info-table score-table">
+                <caption class="sr-only">个人成绩列表</caption>
+                <thead>
+                  <tr>
+                    <th>考试名称</th>
+                    <th>总分</th>
+                    <th>客观分</th>
+                    <th>主观分</th>
+                    <th>批改状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="item in scoreList" :key="item.examId">
+                    <td class="exam-name">{{ item.examTitle }}</td>
+                    <td>
+                      <span :class="item.hasScore ? 'score-value' : 'score-pending'">
+                        {{ item.totalScore }}
+                      </span>
+                    </td>
+                    <td class="mono-data">{{ item.objectiveScore }}</td>
+                    <td class="mono-data">{{ item.subjectiveScore }}</td>
+                    <td>
+                      <StatusBadge
+                        :status="item.hasScore ? 'success' : 'pending'"
+                        :label="item.hasScore ? '已批改' : '待批改'"
+                      />
+                    </td>
+                    <td>
+                      <el-button
+                        v-if="item.hasScore"
+                        link
+                        type="primary"
+                        @click="viewScoreDetail(item)"
+                      >
+                        查看详情
+                      </el-button>
+                      <span v-else class="no-action">—</span>
+                    </td>
+                  </tr>
+                  <tr v-if="scoreList.length === 0">
+                    <td colspan="6" class="empty-message">您还没有参加任何考试</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <div v-if="scoreDetailExamId" class="app-page detail-page">
+          <ScoreDetail
+            :exam-id="scoreDetailExamId"
+            :exam-title="scoreDetailExamTitle"
+            @back="closeScoreDetail"
+          />
+        </div>
       </main>
     </div>
   </div>
 </template>
 
 <script setup>
-/**
- * 辅导员主页面逻辑
- * 管理顶部导航、侧边栏菜单、内容区切换
- */
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -272,28 +328,32 @@ import {
   DataAnalysis,
   DArrowLeft,
   DArrowRight,
+  Menu,
+  Close,
 } from '@element-plus/icons-vue'
 import { getExamList, getExamDetail, getMyScore } from '@/api/exam'
+import AppBrand from '@/components/ui/AppBrand.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
 import Dashboard from './Dashboard.vue'
 import ScoreDetail from './ScoreDetail.vue'
 
 const router = useRouter()
 
-// ==================== 状态 ====================
-const activeMenu = ref('home') // 当前激活菜单，默认首页
-const activeSubMenu = ref('list') // 当前激活子菜单
-const expandedMenu = ref('') // 当前展开的菜单组
-const isCollapsed = ref(false) // 侧边栏折叠状态
-const loading = ref(false) // 考试列表加载状态
-const scoreLoading = ref(false) // 成绩加载状态
-const scoreDetailExamId = ref(null) // 成绩详情-考试ID
-const scoreDetailExamTitle = ref('') // 成绩详情-考试名称
+const activeMenu = ref('home')
+const activeSubMenu = ref('list')
+const expandedMenu = ref('')
+const isCollapsed = ref(false)
+const mobileOpen = ref(false)
+let mobileMediaQuery
+const loading = ref(false)
+const scoreLoading = ref(false)
+const scoreDetailExamId = ref(null)
+const scoreDetailExamTitle = ref('')
 
-// ==================== 数据 ====================
 const examList = ref([])
 const examScores = ref({})
 
-// ==================== 用户信息 ====================
 const userName = computed(() => {
   const userInfo = localStorage.getItem('userInfo')
   if (userInfo) {
@@ -307,7 +367,6 @@ const userName = computed(() => {
   return '辅导员'
 })
 
-// ==================== 考试状态映射 ====================
 const statusMap = {
   not_started: '未开始',
   normal: '进行中',
@@ -316,18 +375,12 @@ const statusMap = {
   submitted: '已提交',
 }
 
-// ==================== 计算属性 ====================
-// 按规则排序的考试列表：还没考的优先，越晚发布的越在上面
 const sortedExamList = computed(() => {
   return [...examList.value].sort((a, b) => {
-    // 判断是否是还没考的考试（未开始或进行中）
     const aIsUnfinished = a.exam_status === 'not_started' || a.exam_status === 'normal'
     const bIsUnfinished = b.exam_status === 'not_started' || b.exam_status === 'normal'
-    // 还没考的优先排在前面
     if (aIsUnfinished && !bIsUnfinished) return -1
     if (!aIsUnfinished && bIsUnfinished) return 1
-    // 同为未考或同为己考，按发布顺序降序（越晚发的越在上面）
-    // 用 exam_id 作为发布顺序的代理（ID越大越晚发布）
     const aId = a.exam_id || a.id || 0
     const bId = b.exam_id || b.id || 0
     return bId - aId
@@ -342,17 +395,24 @@ const processedExamList = computed(() => {
 
     return {
       ...exam,
-      id: exam.exam_id,
+      id: examId,
       name: exam.exam_name,
       status: statusMap[exam.exam_status] || exam.exam_status,
-      time: exam.start_time || exam.time || '未知',
+      time: formatDateTime(exam.start_time || exam.time),
       score: hasScore ? scoreData.score : undefined,
       hasScore: hasScore,
     }
   })
 })
 
-// 获取考试ID的统一方法
+function formatDateTime(value) {
+  if (!value) return '未知'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  const pad = (number) => String(number).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 function getExamId(exam) {
   return exam.exam_id !== undefined ? exam.exam_id : exam.id
 }
@@ -360,7 +420,6 @@ function getExamId(exam) {
 const participatedExams = computed(() => {
   return examList.value.filter((exam) => {
     const examId = getExamId(exam)
-    // 检查是否有参加标记或成绩数据
     if (exam.hasParticipated || exam.has_participated) return true
     if (examScores.value[examId]) return true
     return false
@@ -371,13 +430,11 @@ const scoreList = computed(() => {
   return participatedExams.value.map((exam) => {
     const examId = getExamId(exam)
     const scoreData = examScores.value[examId] || {}
-
-    // 确定是否有成绩
     const hasScore = scoreData.score !== undefined && scoreData.score !== null
 
     return {
       examId: examId,
-      paperId: scoreData.paper_id || exam.paperId || exam.paper_id, // 试卷ID，优先使用成绩接口返回的
+      paperId: scoreData.paper_id || exam.paperId || exam.paper_id,
       examTitle: exam.exam_name || exam.title || exam.name || '未知考试',
       totalScore: hasScore ? scoreData.score : '待批改',
       objectiveScore:
@@ -389,8 +446,10 @@ const scoreList = computed(() => {
   })
 })
 
-// ==================== 生命周期 ====================
 onMounted(async () => {
+  mobileMediaQuery = window.matchMedia('(max-width: 860px)')
+  mobileMediaQuery.addEventListener('change', handleViewportChange)
+  document.addEventListener('keydown', handleNavKeydown)
   loading.value = true
   try {
     const response = await getExamList()
@@ -405,9 +464,7 @@ onMounted(async () => {
       examList.value = response
     }
     console.log('ExamStatus 解析后的考试列表:', examList.value)
-    // 调用考试详情API获取每个考试的时间信息
     await loadExamDetails()
-    // 同时加载成绩数据，用于首页最近考试和考试列表显示
     await loadScores()
   } catch (error) {
     console.error('获取考试列表失败', error)
@@ -417,9 +474,23 @@ onMounted(async () => {
   }
 })
 
-/**
- * 加载每个考试的详情信息（获取start_time、end_time等）
- */
+onBeforeUnmount(() => {
+  mobileMediaQuery?.removeEventListener('change', handleViewportChange)
+  document.removeEventListener('keydown', handleNavKeydown)
+})
+
+function handleViewportChange(event) {
+  if (event.matches) {
+    isCollapsed.value = false
+  } else {
+    mobileOpen.value = false
+  }
+}
+
+function handleNavKeydown(event) {
+  if (event.key === 'Escape') mobileOpen.value = false
+}
+
 async function loadExamDetails() {
   for (const exam of examList.value) {
     const examId = exam.exam_id || exam.id
@@ -435,14 +506,14 @@ async function loadExamDetails() {
         exam.duration = detailRes.duration || exam.duration
       }
     } catch {
-      // 详情获取失败，使用列表中的原始数据
+      // 详情获取失败时继续使用列表中的原始数据。
     }
   }
 }
 
-// ==================== 菜单操作 ====================
 function switchMenu(menu) {
   activeMenu.value = menu
+  mobileOpen.value = false
 }
 
 function toggleSubMenu(menu) {
@@ -461,12 +532,12 @@ function toggleSubMenu(menu) {
 function switchSubMenu(menu, subMenu) {
   activeMenu.value = menu
   activeSubMenu.value = subMenu
+  mobileOpen.value = false
   if (menu === 'score') {
     loadScores()
   }
 }
 
-// ==================== 仪表盘导航 ====================
 function handleDashboardNavigate(target) {
   if (target === 'practice') {
     goToPractice()
@@ -484,10 +555,8 @@ function handleDashboardNavigate(target) {
   }
 }
 
-// ==================== 成绩加载 ====================
 async function loadScores() {
   scoreLoading.value = true
-  // 清空之前的成绩数据，重新加载
   examScores.value = {}
 
   try {
@@ -496,29 +565,25 @@ async function loadScores() {
 
       try {
         const scoreRes = await getMyScore(examId, { silent: true })
-
-        // 处理多种响应格式
         const data = scoreRes.data || scoreRes
 
-        // 检查是否有成绩数据
         if (data.score !== undefined && data.score !== null) {
           examScores.value[examId] = {
             score: data.score,
             objective_score: data.objective_score,
             subjective_score: data.subjective_score,
-            paper_id: data.paper_id, // 试卷ID，用于查看详情
+            paper_id: data.paper_id,
           }
         } else if (data.total_score !== undefined) {
-          // 兼容 total_score 字段名
           examScores.value[examId] = {
             score: data.total_score,
             objective_score: data.objective_score,
             subjective_score: data.subjective_score,
-            paper_id: data.paper_id, // 试卷ID，用于查看详情
+            paper_id: data.paper_id,
           }
         }
       } catch {
-        // 未参加或未批改，跳过
+        // 未参加或未批改的考试不写入成绩。
       }
     }
   } catch (error) {
@@ -528,68 +593,45 @@ async function loadScores() {
   }
 }
 
-// ==================== 页面跳转 ====================
 function goToPractice() {
   activeMenu.value = 'practice'
-  ElMessageBox.alert('日常练习功能即将上线，敬请期待！', '提示', {
-    confirmButtonText: '知道了',
-    type: 'info',
-  }).finally(() => {
-    activeMenu.value = 'home'
-  })
+  mobileOpen.value = false
+  router.push('/practice')
 }
 
 function goToCollection() {
   activeMenu.value = 'collection'
-  ElMessageBox.alert('收藏功能即将上线，敬请期待！', '提示', {
-    confirmButtonText: '知道了',
-    type: 'info',
-  }).finally(() => {
-    activeMenu.value = 'home'
-  })
+  mobileOpen.value = false
+  router.push('/collection')
 }
 
 function enterExam(examId) {
   router.push(`/exam-waiting?examId=${examId}`)
 }
 
-/**
- * 判断是否可以进入考试
- * 进行中可直接进入；未开始的考试提前10分钟可入场等待
- * @param {Object} exam - 考试对象（processedExamList 中的项）
- * @returns {boolean} 是否可以进入
- */
 function canEnterExam(exam) {
-  // 进行中的考试可以直接进入
   if (exam.exam_status === 'normal') {
     return true
   }
-  // 未开始的考试，检查是否在考前10分钟内
   if (exam.exam_status === 'not_started' && exam.start_time) {
-    const startTimestamp = new Date(exam.start_time).getTime() // 考试开始时间戳（毫秒）
-    const now = Date.now() // 当前时间戳
-    const tenMinutesMs = 10 * 60 * 1000 // 10分钟的毫秒数
-    // 当前时间在 [开始前10分钟, 开始时间) 范围内
+    const startTimestamp = new Date(exam.start_time).getTime()
+    const now = Date.now()
+    const tenMinutesMs = 10 * 60 * 1000
     return now >= startTimestamp - tenMinutesMs && now < startTimestamp
   }
   return false
 }
 
 function viewScoreDetail(item) {
-  // 切换到成绩详情视图，传递 paperId（试卷ID）
   scoreDetailExamId.value = item.paperId
   scoreDetailExamTitle.value = item.examTitle
 }
 
-/**
- * 关闭成绩详情，返回成绩列表
- */
 function closeScoreDetail() {
   scoreDetailExamId.value = null
   scoreDetailExamTitle.value = ''
 }
 
-// ==================== 用户操作 ====================
 function handleUserCommand(command) {
   if (command === 'logout') {
     handleLogout()
@@ -613,354 +655,679 @@ function handleLogout() {
 </script>
 
 <style scoped>
-/**
- * 辅导员主页面样式
- * 蓝色主色调 + 浅灰/白色辅助
- */
-
-/* ==================== 整体布局 ==================== */
 .layout-container {
   display: flex;
   flex-direction: column;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  color: var(--ink-950);
+  background: var(--paper);
 }
 
-.layout-body {
-  display: flex;
-  flex: 1;
-  overflow: hidden;
-}
-
-/* ==================== 顶部导航栏 ==================== */
 .top-navbar {
-  height: 56px;
-  background: linear-gradient(135deg, #409eff, #2b6cb0);
-  display: flex;
-  justify-content: space-between;
+  z-index: 10;  display: flex;
+  flex: 0 0 var(--header-height);
   align-items: center;
-  padding: 0 24px;
-  flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  z-index: 100;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 26px;
+  background: var(--ink-950);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .navbar-left {
   display: flex;
   align-items: center;
-}
-
-.system-name {
-  font-size: 18px;
-  font-weight: 600;
-  color: #fff;
-  letter-spacing: 1px;
+  min-width: 0;
+  gap: 22px;
 }
 
 .navbar-right {
   display: flex;
   align-items: center;
+  min-width: 0;
+}
+
+.mobile-nav-toggle {
+  display: none;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  color: #fffaf3;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  place-items: center;
+}
+
+.nav-scrim {
+  display: none;
+}
+
+.navbar-divider {
+  width: 1px;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.workspace-name {
+  color: rgba(255, 253, 248, 0.62);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
 }
 
 .user-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  padding: 6px 8px;
+  color: #fffdf8;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-  transition: background 0.2s;
+  transition: background-color 160ms ease;
 }
 
 .user-info:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .user-avatar {
-  width: 32px;
-  height: 32px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  color: #fff8ef;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
+  place-items: center;
 }
 
 .user-name {
-  font-size: 14px;
-  color: #fff;
+  max-width: 140px;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dropdown-arrow {
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 253, 248, 0.56);
   font-size: 12px;
 }
 
-/* ==================== 左侧导航栏 ==================== */
-.sidebar {
-  width: 220px;
-  background: #f5f7fa;
+.layout-body {
   display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  transition: width 0.3s ease;
-  border-right: 1px solid #e8eaed;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
-.sidebar.collapsed {
-  width: 64px;
+.sidebar {
+  display: flex;
+  flex: 0 0 var(--sidebar-width);
+  flex-direction: column;
+  width: var(--sidebar-width);
+  overflow: hidden;
+  color: rgba(255, 253, 248, 0.72);
+  background: var(--ink-950);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  transition: width 220ms var(--ease-out), flex-basis 220ms var(--ease-out);
 }
 
-/* 用户信息区 */
+.sidebar.collapsed {
+  flex-basis: 72px;
+  width: 72px;
+}
+
 .sidebar-user {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 24px 16px 16px;
-  border-bottom: 1px solid #e8eaed;
+  gap: 12px;
+  min-height: 92px;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-close {
+  display: none;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  color: rgba(255, 253, 248, 0.6);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  place-items: center;
 }
 
 .sidebar-avatar {
-  width: 56px;
-  height: 56px;
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  color: #f0c4b8;
+  background: rgba(184, 81, 62, 0.16);
+  border: 1px solid rgba(216, 142, 123, 0.2);
   border-radius: 50%;
-  background: #d9e8f5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #409eff;
-  margin-bottom: 10px;
+  place-items: center;
 }
 
 .sidebar-user-info {
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidebar.collapsed .sidebar-user-info,
+.sidebar.collapsed .menu-text,
+.sidebar.collapsed .submenu-arrow {
+  display: none;
 }
 
 .sidebar-username {
-  display: block;
+  overflow: hidden;
+  color: #fffdf8;
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sidebar-role {
-  display: block;
-  font-size: 12px;
-  color: #909399;
   margin-top: 2px;
+  color: rgba(255, 253, 248, 0.42);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
-/* 导航菜单 */
 .sidebar-menu {
   flex: 1;
-  padding: 8px 0;
+  padding: 18px 12px;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
+.menu-group {
+  width: 100%;
+}
+
 .menu-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  cursor: pointer;
-  color: #606266;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  margin: 3px 0;
+  padding: 0 14px;
+  color: rgba(255, 253, 248, 0.66);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
   font-size: 14px;
-  transition: all 0.2s ease;
-  position: relative;
+  text-align: left;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.menu-item:hover {
+  color: #fffdf8;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.menu-item.active {
+  color: #fff8ef;
+  background: rgba(184, 81, 62, 0.2);
+}
+
+.menu-item.active::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 20px;
+  background: #d68069;
+  border-radius: 0 3px 3px 0;
+  content: '';
+  transform: translateY(-50%);
 }
 
 .sidebar.collapsed .menu-item {
   justify-content: center;
-  padding: 12px 0;
-}
-
-.menu-item:hover {
-  background: #e8eaed;
-  color: #409eff;
-}
-
-.menu-item.active {
-  background: #e8f4fd;
-  color: #409eff;
-  font-weight: 600;
-}
-
-.menu-item.active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 20px;
-  background: #409eff;
-  border-radius: 0 2px 2px 0;
+  padding: 0;
 }
 
 .menu-text {
   flex: 1;
+  white-space: nowrap;
 }
 
 .submenu-arrow {
   font-size: 12px;
-  transition: transform 0.2s ease;
+  transition: transform 180ms ease;
 }
 
 .submenu-arrow.rotated {
   transform: rotate(180deg);
 }
 
-/* 子菜单 */
 .submenu {
-  background: #fafbfc;
+  padding: 2px 0 6px 44px;
 }
 
 .submenu-item {
-  padding: 10px 20px 10px 52px;
-  font-size: 13px;
-  color: #606266;
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  color: rgba(255, 253, 248, 0.44);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 12px;
+  text-align: left;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
-.submenu-item:hover {
-  color: #409eff;
-  background: #f0f4f8;
-}
-
+.submenu-item:hover,
 .submenu-item.active {
-  color: #409eff;
-  font-weight: 500;
+  color: #fffdf8;
+  background: rgba(255, 255, 255, 0.05);
 }
 
-/* 折叠按钮 */
 .collapse-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
-  border-top: 1px solid #e8eaed;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  color: rgba(255, 253, 248, 0.42);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
   cursor: pointer;
-  color: #909399;
-  transition: color 0.2s;
 }
 
 .collapse-btn:hover {
-  color: #409eff;
+  color: #fffdf8;
+  background: rgba(255, 255, 255, 0.04);
 }
 
-/* ==================== 右侧主内容区 ==================== */
 .main-content {
   flex: 1;
-  padding: 24px;
-  background: #f0f2f5;
-  overflow-y: auto;
+  min-width: 0;
+  padding: clamp(20px, 3vw, 38px);
+  overflow: auto;
+  background: var(--paper);
 }
 
-/* 信息卡片 */
+.content-page,
+.detail-page {
+  width: 100%;
+}
+
 .info-card {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
 }
 
-.card-title {
+.table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.section-kicker {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink-500);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.table-heading h2 {
+  margin: 0;
+  font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 600;
-  color: #303133;
-  margin: 0 0 20px 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #ebeef5;
+  letter-spacing: 0.04em;
 }
 
-/* 加载状态 */
+.record-count {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  color: var(--ink-600);
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+}
+
 .loading-container {
+  display: grid;
+  min-height: 260px;
+  color: var(--ink-600);
+  place-content: center;
+  place-items: center;
   text-align: center;
-  padding: 40px 0;
-  color: #909399;
+}
+
+.loading-container p {
+  margin: 12px 0 0;
 }
 
 .loading-icon {
-  font-size: 32px;
-  animation: rotate 2s linear infinite;
+  font-size: 28px;
+  animation: rotate 1.8s linear infinite;
 }
 
 @keyframes rotate {
-  from {
-    transform: rotate(0deg);
-  }
   to {
     transform: rotate(360deg);
   }
 }
 
-/* 信息表格 */
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
 .info-table {
   width: 100%;
+  min-width: 790px;
   border-collapse: collapse;
+  border-spacing: 0;
+}
+
+.score-table {
+  min-width: 720px;
 }
 
 .info-table th {
-  background: #f5f7fa;
-  padding: 12px 16px;
+  padding: 13px 20px;
+  color: var(--ink-600);
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-align: left;
-  font-weight: 600;
-  color: #606266;
-  font-size: 14px;
-  border-bottom: 2px solid #ebeef5;
+  white-space: nowrap;
 }
 
 .info-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid #ebeef5;
-  font-size: 14px;
-  color: #303133;
+  padding: 17px 20px;
+  color: var(--ink-800);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  vertical-align: middle;
 }
 
-.info-table tr:hover {
-  background: #f5f7fa;
+.info-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.info-table tbody tr:hover td {
+  background: #fcf9f4;
+}
+
+.exam-id {
+  color: var(--ink-500) !important;
+  font-size: 12px !important;
+}
+
+.exam-name {
+  min-width: 210px;
+  color: var(--ink-950) !important;
+  font-weight: 600;
+}
+
+.score-value {
+  color: var(--jade);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-pending,
+.no-action {
+  color: var(--ink-500);
 }
 
 .empty-message {
+  height: 180px;
+  color: var(--ink-500) !important;
   text-align: center;
-  color: #909399;
-  padding: 20px 0;
 }
 
-.action-link {
-  color: #409eff;
-  text-decoration: none;
-  cursor: pointer;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
-.action-link:hover {
-  color: #66b1ff;
+.detail-page {
+  padding: clamp(16px, 2vw, 26px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
-/* 成绩相关样式 */
-.score-value {
-  font-weight: 600;
-  color: #67c23a;
+@media (max-width: 960px) {
+  .workspace-name,
+  .navbar-divider {
+    display: none;
+  }
+
+  .layout-body {
+    flex-direction: column;
+  }
+
+  .sidebar,
+  .sidebar.collapsed {
+    flex: 0 0 auto;
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .sidebar-user,
+  .collapse-btn {
+    display: none;
+  }
+
+  .sidebar-menu {
+    display: flex;
+    gap: 4px;
+    padding: 8px 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .menu-group {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .menu-item,
+  .sidebar.collapsed .menu-item {
+    justify-content: flex-start;
+    width: auto;
+    min-height: 42px;
+    margin: 0;
+    padding: 0 14px;
+    white-space: nowrap;
+  }
+
+  .sidebar.collapsed .menu-text {
+    display: inline;
+  }
+
+  .submenu-arrow {
+    display: none;
+  }
+
+  .submenu {
+    display: none;
+  }
+
+  .menu-item.active::before {
+    top: auto;
+    right: 14px;
+    bottom: 0;
+    left: 14px;
+    width: auto;
+    height: 2px;
+    transform: none;
+  }
+
+  .main-content {
+    padding: 24px;
+  }
 }
 
-.score-pending {
-  color: #c0c4cc;
+@media (max-width: 860px) {
+  .mobile-nav-toggle {
+    display: grid;
+  }
+
+  .layout-body {
+    position: relative;
+    flex-direction: row;
+  }
+
+  .sidebar,
+  .sidebar.collapsed {
+    position: fixed;
+    z-index: 50;
+    top: var(--header-height);
+    bottom: 0;
+    left: 0;
+    display: flex;
+    width: min(84vw, 280px);
+    flex-direction: column;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 0;
+    box-shadow: 18px 0 48px rgba(23, 42, 50, 0.24);
+    transform: translateX(-102%);
+    transition: transform 220ms var(--ease-out);
+  }
+
+  .sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-user {
+    display: flex;
+  }
+
+  .sidebar-close {
+    display: grid;
+  }
+
+  .sidebar-menu {
+    display: block;
+    padding: 16px 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .menu-group {
+    width: 100%;
+  }
+
+  .menu-item,
+  .sidebar.collapsed .menu-item {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 46px;
+    margin: 3px 0;
+    padding: 0 14px;
+  }
+
+  .sidebar.collapsed .menu-text,
+  .submenu-arrow {
+    display: inline-flex;
+  }
+
+  .submenu {
+    display: block;
+  }
+
+  .menu-item.active::before {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 0;
+    width: 3px;
+    height: 20px;
+    transform: translateY(-50%);
+  }
+
+  .nav-scrim {
+    position: fixed;
+    z-index: 45;
+    inset: var(--header-height) 0 0;
+    display: block;
+    background: rgba(23, 42, 50, 0.45);
+    border: 0;
+    backdrop-filter: blur(2px);
+  }
 }
 
-.status-done {
-  color: #67c23a;
-}
+@media (max-width: 640px) {
+  .top-navbar {
+    padding: 0 16px;
+  }
 
-.status-pending {
-  color: #e6a23c;
-}
+  .top-navbar :deep(.brand-copy strong) {
+    font-size: 17px;
+  }
 
-.no-action {
-  color: #c0c4cc;
+  .top-navbar :deep(.brand-copy small) {
+    display: none;
+  }
+
+  .user-name {
+    display: none;
+  }
+
+  .user-info {
+    gap: 5px;
+    padding-right: 0;
+  }
+
+  .main-content {
+    padding: 20px 14px 28px;
+  }
+
+  .table-heading {
+    padding: 16px;
+  }
+
+  .record-count {
+    font-size: 11px;
+  }
+
+  .detail-page {
+    padding: 12px;
+  }
 }
 </style>

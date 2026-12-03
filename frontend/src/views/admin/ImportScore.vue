@@ -140,53 +140,56 @@ onMounted(() => {
 <style scoped>
 .import-score-page {
   display: flex;
-  justify-content: center;
-  align-items: center;
   min-height: 100vh;
-  background: #e6f7ff;
-  padding: 20px;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--paper);
 }
 
 .form-container {
-  width: 450px;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
-  padding: 30px;
+  width: min(100%, 560px);
+  padding: clamp(22px, 4vw, 34px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .form-header {
-  text-align: center;
-  margin-bottom: 30px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid #e8e8e8;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
 }
 
 .form-header h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: #333;
-}
-
-.import-form {
-  width: 100%;
-}
-
-.score-input {
-  width: 150px;
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 0.04em;
 }
 
 .score-unit {
-  margin-left: 8px;
-  color: #666;
-  font-size: 14px;
+  color: var(--ink-600);
 }
 
 .bottom-buttons {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 30px;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 480px) {
+  .import-score-page {
+    padding: 12px;
+  }
+
+  .import-form :deep(.el-form-item__label) {
+    width: 82px !important;
+  }
 }
 </style>

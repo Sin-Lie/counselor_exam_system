@@ -393,11 +393,128 @@ function normalizeAnswerList(answer) {
 }
 
 .answer-wrong {
-  color: #f56c6c;
+  color: var(--danger);
 }
 
 .answer-correct {
-  color: #67c23a;
+  color: var(--jade);
 }
 
-</style>
+.score-detail-container {
+  min-height: 100%;
+  padding: 0;
+  background: transparent;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.header-left {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-title {
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2.5vw, 24px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.total-info {
+  color: var(--ink-600);
+  font-size: 12px;
+}
+
+.question-list {
+  display: grid;
+  gap: 14px;
+}
+
+.question-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.question-card :deep(.el-card__header) {
+  padding: 14px 18px;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--line);
+}
+
+.question-card :deep(.el-card__body) {
+  padding: 18px;
+}
+
+.question-num {
+  color: var(--ink-800);
+  font-family: var(--font-display);
+  font-size: 14px;
+}
+
+.question-title {
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.answer-compare {
+  display: grid;
+  gap: 10px;
+  margin-top: 15px;
+  padding: 14px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.answer-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.answer-label {
+  flex: 0 0 72px;
+  color: var(--ink-600);
+}
+
+.score-highlight {
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .header-left {
+    width: 100%;
+  }
+
+  .page-title {
+    max-width: calc(100% - 82px);
+  }
+
+  .answer-row {
+    flex-direction: column;
+    gap: 2px;
+  }
+}</style>

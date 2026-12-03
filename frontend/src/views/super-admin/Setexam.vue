@@ -1,17 +1,10 @@
 <template>
-  <div class="setexam-page">
-    <div class="page-header">
-      <div class="header-left">
-        <h1>考试配置</h1>
-        <p>创建和配置考试参数</p>
-      </div>
-      <div class="header-right">
-        <el-button @click="handleBack" class="back-button">
-          <el-icon :size="18"><ArrowLeft /></el-icon>
-          返回
-        </el-button>
-      </div>
-    </div>
+  <div class="setexam-page app-page">
+    <PageHeader
+      eyebrow="EXAMINATION SETUP"
+      title="考试配置"
+      description="设置考试时间、出题模式、题型数量与分值，并维护已创建的考试。"
+    />
 
     <div class="form-section">
       <el-card class="form-card">
@@ -387,9 +380,10 @@
 <script setup>
 import { reactive, ref, onMounted, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Document, View, Refresh, Delete } from '@element-plus/icons-vue'
+import { Document, View, Refresh, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getQuestionList, createExam, previewExam, getExamList, deleteExam } from '@/api/system'
+import PageHeader from '@/components/ui/PageHeader.vue'
 
 const router = useRouter()
 const examFormRef = ref(null)
@@ -845,9 +839,8 @@ function getQuestionTypeTag(type) {
 
 <style scoped>
 .setexam-page {
-  padding: 20px;
   min-height: 100%;
-  background: #f5f7fa;
+  background: transparent;
 }
 
 .page-header {
@@ -1238,5 +1231,84 @@ function getQuestionTypeTag(type) {
 
 .paper-content::-webkit-scrollbar-thumb:hover {
   background: #a8a8a8;
+}
+
+@media (max-width: 720px) {
+  .form-card :deep(.el-card__body) {
+    padding: 18px 14px;
+  }
+
+  .mode-switch {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .form-row {
+    display: block;
+  }
+
+  .form-row .el-form-item {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .setexam-page :deep(.el-form-item) {
+    display: block;
+  }
+
+  .setexam-page :deep(.el-form-item__label) {
+    display: block;
+    width: auto !important;
+    padding: 0 0 6px;
+    line-height: 1.4;
+    text-align: left;
+  }
+
+  .setexam-page :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+  }
+
+  .question-form :deep(.el-row) {
+    display: block;
+  }
+
+  .question-form :deep(.el-col) {
+    width: 100%;
+    max-width: 100%;
+    flex: 0 0 100%;
+  }
+
+  .question-type-row {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .question-type-row span {
+    margin-left: 0 !important;
+  }
+
+  .question-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .question-header span {
+    margin-left: 0 !important;
+  }
+
+  .question-summary {
+    margin-top: 14px;
+  }
+
+  .form-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .form-actions .el-button {
+    margin-left: 0;
+  }
 }
 </style>

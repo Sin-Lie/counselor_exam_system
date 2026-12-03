@@ -1,205 +1,434 @@
-/**
- * 超级管理员首页组件
- * 展示6个功能入口
- */
 <template>
-  <div class="super-admin-home">
-    <!-- 功能入口网格 -->
-    <div class="function-grid">
-      <!-- 查询 -->
-      <div class="function-card" @click="handleFunction('query')">
-        <div class="card-icon">
-          <el-icon :size="48"><Search /></el-icon>
+  <div class="super-admin-home app-page">
+    <PageHeader
+      eyebrow="ADMINISTRATION / WORKSPACE"
+      title="管理工作台"
+      description="从基础资料到成绩归档，集中处理辅导员考试的各项管理事务。"
+    />
+
+    <section class="workspace-intro surface-panel">
+      <div class="intro-copy">
+        <span class="intro-kicker">学院档案室</span>
+        <h2>让每一步考务工作清晰可循</h2>
+        <p>按工作流程进入对应模块。所有数据均来自当前系统，不在工作台展示无依据的汇总数字。</p>
+        <router-link class="primary-entry" to="/super-admin/setexam">
+          开始配置考试
+          <el-icon :size="16"><ArrowRight /></el-icon>
+        </router-link>
+      </div>
+      <ol class="workflow-list" aria-label="推荐工作流程">
+        <li v-for="(step, index) in workflow" :key="step">
+          <span>{{ String(index + 1).padStart(2, '0') }}</span>
+          <strong>{{ step }}</strong>
+        </li>
+      </ol>
+    </section>
+
+    <section v-for="group in functionGroups" :key="group.title" class="function-section">
+      <div class="section-heading">
+        <div>
+          <span class="section-index">{{ group.index }}</span>
+          <h2>{{ group.title }}</h2>
+          <p>{{ group.description }}</p>
         </div>
-        <div class="card-title">查询</div>
-        <div class="card-desc">查询考试信息和成绩</div>
       </div>
 
-      <!-- 考试配置 -->
-      <div class="function-card" @click="handleFunction('exam')">
-        <div class="card-icon">
-          <el-icon :size="48"><Setting /></el-icon>
-        </div>
-        <div class="card-title">考试配置</div>
-        <div class="card-desc">创建和配置考试</div>
+      <div class="function-grid" :class="{ 'function-grid--two': group.items.length === 2 }">
+        <router-link v-for="item in group.items" :key="item.path" :to="item.path" class="function-card">
+          <div class="function-card__top">
+            <span class="card-icon"><el-icon :size="23"><component :is="item.icon" /></el-icon></span>
+            <span class="card-tag">{{ item.tag }}</span>
+          </div>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.description }}</p>
+          <div class="card-action">
+            <span>{{ item.action }}</span>
+            <el-icon :size="17"><ArrowRight /></el-icon>
+          </div>
+        </router-link>
       </div>
+    </section>
 
-      <!-- 考试监控 -->
-      <div class="function-card" @click="handleFunction('status')">
-        <div class="card-icon">
-          <el-icon :size="48"><Monitor /></el-icon>
-        </div>
-        <div class="card-title">考试监控</div>
-        <div class="card-desc">实时监控考试状态</div>
-      </div>
-
-      <!-- 试卷检查 -->
-      <div class="function-card" @click="handleFunction('examCheck')">
-        <div class="card-icon">
-          <el-icon :size="48"><Document /></el-icon>
-        </div>
-        <div class="card-title">试卷检查</div>
-        <div class="card-desc">查看试卷批改情况</div>
-      </div>
-
-      <!-- 题库管理 -->
-      <div class="function-card" @click="handleFunction('question')">
-        <div class="card-icon">
-          <el-icon :size="48"><DocumentAdd /></el-icon>
-        </div>
-        <div class="card-title">题库管理</div>
-        <div class="card-desc">管理题库中的题目</div>
-      </div>
-
-      <!-- 导入数据库 -->
-      <div class="function-card" @click="handleFunction('database')">
-        <div class="card-icon">
-          <el-icon :size="48"><Connection /></el-icon>
-        </div>
-        <div class="card-title">导入数据库</div>
-        <div class="card-desc">导入外部数据到系统</div>
-      </div>
-    </div>
-
-    <!-- 功能开发中提示弹窗 -->
-    <el-dialog
-      v-model="showTipDialog"
-      title="提示"
-      width="400px"
-    >
-      <div class="tip-content">
-        <el-icon :size="48" color="#909399"><InfoFilled /></el-icon>
-        <p>该功能正在开发中，敬请期待！</p>
-      </div>
-      <template #footer>
-        <el-button type="primary" @click="showTipDialog = false">确定</el-button>
-      </template>
-    </el-dialog>
+    <footer class="workspace-note">
+      <el-icon :size="17"><InfoFilled /></el-icon>
+      <span>进行删除、发布成绩或数据导入前，请核对考试与文件信息；相关操作以各页面确认提示为准。</span>
+    </footer>
   </div>
 </template>
 
 <script setup>
-/**
- * 超级管理员首页逻辑
- */
-import { ref } from 'vue'; // 引入Vue的响应式API
-import { useRouter } from 'vue-router'; // 引入Vue Router
-import { ElMessage } from 'element-plus'; // 引入Element Plus消息组件
-import { Search, Setting, Monitor, Document, DocumentAdd, Connection, InfoFilled } from '@element-plus/icons-vue'; // 引入Element Plus图标
+import { ArrowRight, DocumentAdd, DocumentChecked, InfoFilled, Monitor, Search, Setting, UploadFilled } from '@element-plus/icons-vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
 
-// ==================== 状态定义 ====================
-const router = useRouter(); // 获取路由实例
-const showTipDialog = ref(false); // 提示弹窗显示状态
+const workflow = ['准备基础数据', '维护题目资源', '创建考试配置', '核查考试过程', '查询并归档成绩']
 
-// ==================== 方法定义 ====================
-/**
- * 处理功能入口点击
- * @param {string} functionName - 功能名称
- */
-function handleFunction(functionName) {
-  // 根据功能名称执行对应操作
-  switch (functionName) {
-    case 'query':
-      router.push('/super-admin/inquire');
-      break;
-    case 'exam':
-      router.push('/super-admin/setexam');
-      break;
-    case 'status':
-      router.push('/super-admin/checkexamstate');
-      break;
-    case 'examCheck':
-      router.push('/super-admin/exam-check');
-      break;
-    case 'question':
-      router.push('/super-admin/question-manage');
-      break;
-
-    case 'database':
-      router.push('/super-admin/import-database');
-      break;
-    default:
-      ElMessage.info('功能开发中');
-  }
-}
+const functionGroups = [
+  {
+    index: '01',
+    title: '考务与成绩',
+    description: '组织考试、跟踪进度，并完成试卷核查与成绩查询。',
+    items: [
+      {
+        path: '/super-admin/setexam',
+        title: '考试配置',
+        description: '设置考试时间、出题模式、题型数量与分值，并预览或维护已创建的考试。',
+        tag: '考务筹备',
+        action: '进入配置',
+        icon: Setting,
+      },
+      {
+        path: '/super-admin/checkexamstate',
+        title: '考试监控',
+        description: '查看考试状态、交卷进度与考生明细，在考试结束后发布成绩。',
+        tag: '过程跟踪',
+        action: '查看进度',
+        icon: Monitor,
+      },
+      {
+        path: '/super-admin/exam-check',
+        title: '试卷检查',
+        description: '按考试查阅考生试卷；开考前可修正题目，并导出学生信息。',
+        tag: '质量核查',
+        action: '检查试卷',
+        icon: DocumentChecked,
+      },
+      {
+        path: '/super-admin/inquire',
+        title: '成绩查询',
+        description: '按考试与考生检索成绩，查看交卷和批改状态，并导出成绩表。',
+        tag: '成绩档案',
+        action: '查询成绩',
+        icon: Search,
+      },
+    ],
+  },
+  {
+    index: '02',
+    title: '基础资源',
+    description: '维护考试所依赖的题目与学生、辅导员基础资料。',
+    items: [
+      {
+        path: '/super-admin/question-manage',
+        title: '题库管理',
+        description: '新增、编辑、检索题目，配置参数字段并管理题目启用状态。',
+        tag: '内容资源',
+        action: '维护题库',
+        icon: DocumentAdd,
+      },
+      {
+        path: '/super-admin/import-database',
+        title: '数据导入',
+        description: '通过 Excel 导入辅导员、学生信息，或更新心理关注名单标记。',
+        tag: '资料入库',
+        action: '导入资料',
+        icon: UploadFilled,
+      },
+    ],
+  },
+]
 </script>
 
 <style scoped>
-/**
- * 超级管理员首页样式
- */
-
-/* 页面容器 */
 .super-admin-home {
-  height: 100%; /* 占满父容器高度 */
+  padding-bottom: 8px;
 }
 
-/* ==================== 功能网格布局 ==================== */
+.workspace-intro {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 36px;
+  overflow: hidden;
+  margin-bottom: 36px;
+  padding: clamp(26px, 4vw, 42px);
+  background: var(--ink-900);
+  border-color: var(--ink-900);
+  color: #fffaf2;
+}
+
+.workspace-intro::after {
+  position: absolute;
+  top: -54px;
+  right: 32%;
+  width: 180px;
+  height: 180px;
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.intro-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.intro-kicker {
+  color: #dfa08f;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.intro-copy h2 {
+  max-width: 580px;
+  margin: 12px 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.45;
+  letter-spacing: 0.035em;
+}
+
+.intro-copy p {
+  max-width: 600px;
+  margin-bottom: 24px;
+  color: rgba(255, 250, 242, 0.62);
+  font-size: 13px;
+  line-height: 1.85;
+}
+
+.primary-entry {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 20px;
+  padding: 8px 15px;
+  color: #fffaf4;
+  background: var(--accent);
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.primary-entry:hover {
+  background: var(--accent-dark);
+}
+
+.workflow-list {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workflow-list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 42px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.workflow-list li:last-child {
+  border-bottom: 0;
+}
+
+.workflow-list span {
+  color: #d7927f;
+  font-family: var(--font-display);
+  font-size: 11px;
+}
+
+.workflow-list strong {
+  color: rgba(255, 250, 242, 0.8);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.function-section + .function-section {
+  margin-top: 34px;
+}
+
+.section-heading {
+  align-items: flex-start;
+  margin-bottom: 18px;
+}
+
+.section-heading > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+}
+
+.section-index {
+  grid-row: 1 / 3;
+  padding-top: 3px;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 12px;
+}
+
+.section-heading h2 {
+  font-size: 21px;
+}
+
+.section-heading p {
+  grid-column: 2;
+  margin-top: 5px;
+  font-size: 13px;
+}
+
 .function-grid {
-  display: grid; /* 网格布局 */
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); /* 自动填充列，最小280px */
-  gap: 30px; /* 网格间距30px */
-  padding: 20px; /* 内边距 */
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
 
-/* ==================== 功能卡片样式 ==================== */
+.function-grid--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .function-card {
-  background: linear-gradient(145deg, #ffffff 0%, #f8f9ff 100%); /* 白色到淡紫色渐变 */
-  border-radius: 16px; /* 圆角16px */
-  padding: 40px 30px; /* 内边距 */
-  text-align: center; /* 文字居中 */
-  cursor: pointer; /* 鼠标指针 */
-  transition: all 0.3s ease; /* 过渡效果 */
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); /* 阴影效果 */
-  border: 1px solid rgba(118, 75, 162, 0.1); /* 淡紫色边框 */
+  display: flex;
+  min-height: 238px;
+  flex-direction: column;
+  padding: 22px;
+  color: var(--ink-950);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: transform 180ms var(--ease-out), border-color 180ms ease, box-shadow 180ms ease;
 }
 
-/* 卡片悬停效果 */
 .function-card:hover {
-  transform: translateY(-8px); /* 向上移动8px */
-  box-shadow: 0 12px 30px rgba(118, 75, 162, 0.2); /* 加深阴影 */
-  border-color: rgba(118, 75, 162, 0.4); /* 加深边框颜色 */
+  transform: translateY(-3px);
+  border-color: #d7b6aa;
+  box-shadow: var(--shadow-md);
 }
 
-/* 卡片图标容器 */
+.function-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
 .card-icon {
-  width: 80px; /* 图标容器宽度 */
-  height: 80px; /* 图标容器高度 */
-  margin: 0 auto 20px; /* 居中，底部间距20px */
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); /* 紫色渐变背景 */
-  border-radius: 50%; /* 圆形 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  color: #fff; /* 白色图标 */
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 10px 10px 10px 3px;
 }
 
-/* 卡片标题 */
-.card-title {
-  font-size: 20px; /* 标题字号 */
-  font-weight: 600; /* 粗体 */
-  color: #333; /* 深灰色文字 */
-  margin-bottom: 10px; /* 底部间距 */
+.card-tag {
+  padding-top: 3px;
+  color: var(--ink-500);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
 }
 
-/* 卡片描述 */
-.card-desc {
-  font-size: 14px; /* 描述字号 */
-  color: #999; /* 浅灰色文字 */
+.function-card h3 {
+  margin: 0 0 9px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  letter-spacing: 0.035em;
 }
 
-/* ==================== 提示弹窗内容 ==================== */
-.tip-content {
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直排列 */
-  align-items: center; /* 居中 */
-  gap: 15px; /* 间距 */
-  padding: 20px 0; /* 上下内边距 */
+.function-card p {
+  margin: 0 0 22px;
+  color: var(--ink-600);
+  font-size: 12px;
+  line-height: 1.8;
 }
 
-.tip-content p {
-  font-size: 16px; /* 字号 */
-  color: #666; /* 灰色文字 */
-  margin: 0; /* 清除默认外边距 */
+.card-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 14px;
+  color: var(--accent);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.workspace-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 30px;
+  padding: 16px 2px 0;
+  color: var(--ink-500);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.workspace-note .el-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+@media (max-width: 1240px) {
+  .function-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .workspace-intro {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .workflow-list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .workflow-list li {
+    min-height: 68px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 0;
+    border-radius: 6px;
+  }
+
+  .workflow-list strong {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .workspace-intro {
+    margin-bottom: 28px;
+    padding: 24px 20px;
+  }
+
+  .workflow-list {
+    grid-template-columns: 1fr;
+  }
+
+  .workflow-list li {
+    min-height: 40px;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+  }
+
+  .function-grid,
+  .function-grid--two {
+    grid-template-columns: 1fr;
+  }
+
+  .function-card {
+    min-height: 218px;
+  }
 }
 </style>

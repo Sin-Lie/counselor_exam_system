@@ -2,6 +2,7 @@
 功能：预加载试卷图片、显示考试信息、倒计时等待考试开始 */
 <template>
   <div class="exam-waiting-page">
+    <div class="waiting-brand"><AppBrand /></div>
     <!-- 加载状态 -->
     <div v-if="loading" class="loading-container">
       <el-icon class="loading-icon"><Loading /></el-icon>
@@ -108,6 +109,7 @@ import { ElMessage } from 'element-plus' // 引入消息提示
 import { Loading, Clock, CircleCheckFilled, WarningFilled } from '@element-plus/icons-vue' // 引入图标
 import { enterExam, getExamDetail } from '@/api/exam' // 引入考试API
 import { useExamStore } from '@/stores/exam' // 引入考试状态管理
+import AppBrand from '@/components/ui/AppBrand.vue'
 
 const router = useRouter() // 路由导航实例
 const route = useRoute() // 路由信息
@@ -323,12 +325,20 @@ onUnmounted(() => {
 <style scoped>
 /* ==================== 页面整体 ==================== */
 .exam-waiting-page {
-  width: 100vw; /* 全屏宽度 */
-  height: 100vh; /* 全屏高度 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  background: linear-gradient(135deg, #e8f4fd 0%, #f0f5ff 100%); /* 淡蓝渐变背景 */
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  padding: 88px 20px 40px;
+  background: var(--paper);
+}
+
+.waiting-brand {
+  position: absolute;
+  top: 24px;
+  left: clamp(20px, 4vw, 48px);
 }
 
 /* ==================== 加载状态 ==================== */
@@ -360,151 +370,159 @@ onUnmounted(() => {
 
 /* ==================== 等待卡片 ==================== */
 .waiting-card {
-  width: 480px; /* 卡片宽度 */
-  background: #ffffff; /* 白色背景 */
-  border-radius: 20px; /* 圆角 */
-  padding: 44px 40px 36px 40px; /* 内边距 */
-  text-align: center; /* 文字居中 */
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.08); /* 阴影 */
+  width: min(100%, 520px);
+  padding: 38px clamp(22px, 5vw, 44px) 32px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
 }
 
-/* 卡片顶部图标 */
 .card-icon {
-  color: #409eff; /* Element Plus 蓝色 */
-  margin-bottom: 8px; /* 底部间距 */
+  display: grid;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 14px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid #ebd0c8;
+  border-radius: 50%;
+  place-items: center;
 }
 
-/* 卡片标题 */
 .card-title {
-  font-size: 24px; /* 标题字号 */
-  font-weight: 700; /* 加粗 */
-  color: #303133; /* 深色文字 */
-  margin: 0 0 28px 0; /* 底部间距 */
+  margin: 0 0 24px;
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: 27px;
+  letter-spacing: 0.05em;
 }
 
-/* ==================== 信息区 ==================== */
 .info-section {
-  background: #f5f7fa; /* 浅灰背景 */
-  border-radius: 12px; /* 圆角 */
-  padding: 16px 20px; /* 内边距 */
-  margin-bottom: 16px; /* 底部间距 */
-  text-align: left; /* 左对齐 */
+  margin-bottom: 14px;
+  padding: 14px 18px;
+  text-align: left;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
-/* 单行信息 */
 .info-row {
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  padding: 6px 0; /* 上下内边距 */
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
 }
 
 .info-row + .info-row {
-  border-top: 1px solid #ebeef5; /* 行间分隔线 */
+  border-top: 1px solid var(--line);
 }
 
-/* 信息标签 */
-.info-label {
-  width: 72px; /* 固定宽度 */
-  font-size: 14px; /* 字号 */
-  color: #909399; /* 浅灰文字 */
-  flex-shrink: 0; /* 不缩小 */
-}
-
-/* 信息值 */
-.info-value {
-  font-size: 14px; /* 字号 */
-  color: #303133; /* 深色文字 */
-  font-weight: 500; /* 中等加粗 */
-}
-
-/* ==================== 倒计时区 ==================== */
-.countdown-section {
-  margin-bottom: 20px; /* 底部间距 */
-}
-
-/* 倒计时标签 */
-.countdown-label {
-  font-size: 13px; /* 小字号 */
-  color: #909399; /* 浅灰 */
-  margin-bottom: 8px; /* 底部间距 */
-}
-
-/* 倒计时计时器 */
-.countdown-timer {
-  font-size: 48px; /* 大号数字 */
-  font-weight: 800; /* 超粗 */
-  color: #409eff; /* 蓝色 */
-  line-height: 1.2; /* 行高 */
-  font-variant-numeric: tabular-nums; /* 等宽数字 */
-  letter-spacing: 4px; /* 字符间距 */
-}
-
-/* 倒计时结束 */
-.countdown-timer.countdown-ready {
-  color: #67c23a; /* 绿色 */
-}
-
-/* ==================== 预加载状态 ==================== */
 .preload-status {
-  margin-bottom: 24px; /* 底部间距 */
-  font-size: 13px; /* 字号 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  gap: 6px; /* 间距 */
-}
-
-.preload-done {
-  color: #67c23a; /* 绿色 */
-}
-
-.preload-loading {
-  color: #409eff; /* 蓝色，加载中 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 24px;
+  font-size: 12px;
 }
 
 .preload-pending {
-  color: #909399; /* 浅灰 */
+  color: var(--ink-500);
 }
 
 .rotating {
-  animation: spin 1s linear infinite; /* 旋转动画 */
+  animation: spin 1s linear infinite;
 }
 
-/* ==================== 确认按钮 ==================== */
+.info-label {
+  width: 78px;
+  flex-shrink: 0;
+  color: var(--ink-600);
+  font-size: 13px;
+}
+
+.info-value {
+  color: var(--ink-900);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.countdown-section {
+  margin: 22px 0 16px;
+}
+
+.countdown-label {
+  margin-bottom: 6px;
+  color: var(--ink-500);
+  font-size: 12px;
+}
+
+.countdown-timer {
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: clamp(38px, 9vw, 52px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+}
+
+.countdown-timer.countdown-ready {
+  color: var(--jade);
+}
+
+.preload-done {
+  color: var(--jade);
+}
+
+.preload-loading {
+  color: var(--accent);
+}
+
 .btn-confirm {
-  width: 100%; /* 全宽 */
-  height: 48px; /* 高度 */
-  background: #409eff; /* 蓝色背景 */
-  color: #ffffff; /* 白色文字 */
-  border: none; /* 无边框 */
-  border-radius: 10px; /* 圆角 */
-  font-size: 16px; /* 字号 */
-  font-weight: 600; /* 加粗 */
-  cursor: pointer; /* 鼠标指针 */
-  transition: all 0.25s ease; /* 过渡动画 */
+  width: 100%;
+  min-height: 48px;
+  color: #fffaf3;
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 160ms ease, transform 160ms ease;
 }
 
 .btn-confirm:hover:not(.disabled) {
-  background: #337ecc; /* 深蓝色 */
-  transform: translateY(-2px); /* 上移 */
-  box-shadow: 0 6px 20px rgba(64, 158, 255, 0.35); /* 阴影 */
+  background: var(--accent-dark);
+  transform: translateY(-1px);
 }
 
 .btn-confirm.disabled {
-  background: #a0cfff; /* 浅蓝色 */
-  cursor: not-allowed; /* 禁用鼠标 */
-  transform: none; /* 不移动 */
-  box-shadow: none; /* 无阴影 */
+  color: rgba(255, 250, 243, 0.72);
+  background: #cfa899;
+  cursor: not-allowed;
+  transform: none;
 }
 
-/* ==================== 未到时间提示 ==================== */
 .not-ready-tip {
-  margin-top: 12px; /* 上边距 */
-  font-size: 13px; /* 字号 */
-  color: #e6a23c; /* 橙色 */
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中 */
-  justify-content: center; /* 水平居中 */
-  gap: 6px; /* 间距 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--amber);
+  font-size: 12px;
+}
+
+@media (max-width: 520px) {
+  .exam-waiting-page {
+    align-items: flex-start;
+    padding-top: 88px;
+  }
+
+  .waiting-brand {
+    top: 18px;
+  }
 }
 </style>

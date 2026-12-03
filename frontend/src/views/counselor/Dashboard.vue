@@ -1,108 +1,173 @@
-/** * 首页仪表盘组件 * 显示欢迎横幅、功能模块和最近考试 */
 <template>
-  <div class="dashboard">
-    <!-- ==================== 欢迎横幅 ==================== -->
-    <div class="welcome-banner">
-      <div class="welcome-left">
-        <h1 class="welcome-title">欢迎回来，{{ userName }}！</h1>
-        <p class="welcome-subtitle">今天是学习的一天，让我们开始练习吧</p>
+  <div class="app-page dashboard">
+    <header class="dashboard-intro">
+      <div class="intro-copy">
+        <span class="intro-kicker">PERSONAL STUDY ARCHIVE</span>
+        <h1>{{ greeting }}，{{ userName }}</h1>
+        <p>{{ todayLabel }} · 从最近的一场考试开始，或继续积累今天的练习。</p>
       </div>
-      <div class="welcome-right">
-        <el-icon class="calendar-icon"><Calendar /></el-icon>
-        <span class="date-text">{{ currentDate }}</span>
+      <div class="intro-seal" aria-hidden="true">
+        <span>学习</span>
+        <span>档案</span>
       </div>
-    </div>
+    </header>
 
-    <!-- ==================== 功能模块区 ==================== -->
-    <div class="section-title">功能模块</div>
-    <div class="function-cards">
-      <div class="func-card" @click="$emit('navigate', 'practice')">
-        <div class="func-icon practice-icon">
-          <el-icon :size="28"><EditPen /></el-icon>
+    <section class="priority-grid">
+      <article class="next-exam-card">
+        <div class="card-topline">
+          <span>下一场考试</span>
+          <StatusBadge v-if="nextExam" :status="nextExam.rawStatus" :label="nextExam.statusText" />
         </div>
-        <div class="func-info">
-          <h3 class="func-name">日常练习</h3>
-          <p class="func-desc">随机抽题，巩固知识</p>
-        </div>
-      </div>
-      <div class="func-card" @click="$emit('navigate', 'collection')">
-        <div class="func-icon collection-icon">
-          <el-icon :size="28"><StarFilled /></el-icon>
-        </div>
-        <div class="func-info">
-          <h3 class="func-name">我的收藏</h3>
-          <p class="func-desc">收藏错题，反复练习</p>
-        </div>
-      </div>
-      <div class="func-card" @click="$emit('navigate', 'exam')">
-        <div class="func-icon exam-icon">
-          <el-icon :size="28"><Document /></el-icon>
-        </div>
-        <div class="func-info">
-          <h3 class="func-name">考试中心</h3>
-          <p class="func-desc">参加考试，检验学习成果</p>
-        </div>
-      </div>
-      <div class="func-card" @click="$emit('navigate', 'score')">
-        <div class="func-icon score-icon">
-          <el-icon :size="28"><DataAnalysis /></el-icon>
-        </div>
-        <div class="func-info">
-          <h3 class="func-name">我的成绩</h3>
-          <p class="func-desc">查看成绩，分析进步</p>
-        </div>
-      </div>
-    </div>
 
-    <!-- ==================== 最近考试模块 ==================== -->
-    <div class="recent-section">
-      <el-card shadow="never">
-        <template #header>
-          <div class="card-header">
-            <span class="header-title">最近考试</span>
-            <el-button type="text" @click="$emit('navigate', 'exam')">查看全部</el-button>
+        <template v-if="nextExam">
+          <div class="next-exam-main">
+            <p class="exam-date">{{ nextExam.dateLabel }}</p>
+            <h2>{{ nextExam.title }}</h2>
+            <p class="exam-meta">
+              <span>{{ nextExam.timeLabel }}</span>
+              <span v-if="nextExam.examId">考试编号 {{ nextExam.examId }}</span>
+            </p>
+          </div>
+          <div class="card-footer">
+            <span>{{ nextExamHint }}</span>
+            <el-button
+              v-if="nextExam.canEnter"
+              type="primary"
+              @click="$emit('enterExam', nextExam.examId)"
+            >
+              进入考试
+            </el-button>
+            <span v-else class="waiting-note">开放入场后将在此显示入口</span>
           </div>
         </template>
-        <el-table :data="recentExams" style="width: 100%">
-          <el-table-column prop="title" label="考试名称" />
-          <el-table-column prop="score" label="成绩" width="100">
-            <template #default="{ row }">
-              <el-tag :type="getScoreTagType(row.score)">{{ row.score || '待评分' }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="status" label="状态" width="100">
-            <template #default="{ row }">
-              <el-tag :type="getStatusTagType(row.status)">{{ row.statusText }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="examTime" label="考试时间" />
-          <el-table-column label="操作" width="120">
-            <template #default="{ row }">
-              <el-button
-                v-if="canEnterDashboardExam(row)"
-                type="primary"
-                size="small"
-                @click="$emit('enterExam', row.examId)"
-              >
-                进入考试
-              </el-button>
-              <span v-else class="no-action">-</span>
-            </template>
-          </el-table-column>
-        </el-table>
-        <el-empty v-if="recentExams.length === 0" description="暂无考试记录" />
-      </el-card>
-    </div>
+
+        <template v-else>
+          <div class="next-exam-empty">
+            <span class="empty-mark" aria-hidden="true">静</span>
+            <div>
+              <h2>暂无待参加的考试</h2>
+              <p>新的考试安排发布后，会出现在这里。</p>
+            </div>
+          </div>
+          <div class="card-footer">
+            <span>可先通过日常练习巩固知识。</span>
+            <el-button @click="$emit('navigate', 'practice')">开始练习</el-button>
+          </div>
+        </template>
+      </article>
+
+      <section class="study-summary surface-panel" aria-labelledby="summary-heading">
+        <div class="summary-heading">
+          <div>
+            <span class="section-kicker">LEARNING SNAPSHOT</span>
+            <h2 id="summary-heading">学习概览</h2>
+          </div>
+          <span class="summary-period">当前全部记录</span>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric">
+            <span class="metric-label">考试总数</span>
+            <strong class="mono-data">{{ totalExamCount }}</strong>
+            <small>场已发布考试</small>
+          </div>
+          <div class="metric">
+            <span class="metric-label">已出成绩</span>
+            <strong class="mono-data">{{ scoredExamCount }}</strong>
+            <small>场已有结果</small>
+          </div>
+          <div class="metric">
+            <span class="metric-label">平均得分</span>
+            <strong class="mono-data">{{ averageScore ?? '—' }}</strong>
+            <small>{{ averageScore === null ? '暂无成绩' : '分' }}</small>
+          </div>
+        </div>
+
+        <div class="summary-note">
+          <el-icon :size="16"><DataLine /></el-icon>
+          <span>概览数据根据当前考试成绩实时汇总，不使用模拟数据。</span>
+        </div>
+      </section>
+    </section>
+
+    <section class="quick-section" aria-labelledby="quick-heading">
+      <div class="section-heading">
+        <div>
+          <span class="section-kicker">QUICK ACCESS</span>
+          <h2 id="quick-heading">常用入口</h2>
+        </div>
+      </div>
+
+      <div class="quick-grid">
+        <button
+          v-for="entry in entries"
+          :key="entry.target"
+          type="button"
+          class="quick-card"
+          @click="$emit('navigate', entry.target)"
+        >
+          <span class="quick-icon"><el-icon :size="22"><component :is="entry.icon" /></el-icon></span>
+          <span class="quick-copy">
+            <strong>{{ entry.title }}</strong>
+            <small>{{ entry.description }}</small>
+          </span>
+          <el-icon class="quick-arrow" :size="16"><ArrowRight /></el-icon>
+        </button>
+      </div>
+    </section>
+
+    <section class="recent-section surface-panel surface-panel--flush" aria-labelledby="recent-heading">
+      <div class="recent-heading">
+        <div>
+          <span class="section-kicker">RECENT RECORDS</span>
+          <h2 id="recent-heading">最近考试</h2>
+        </div>
+        <el-button link type="primary" @click="$emit('navigate', 'exam')">查看全部考试</el-button>
+      </div>
+
+      <div v-if="recentExams.length" class="recent-list">
+        <article v-for="exam in recentExams" :key="exam.examId || exam.title" class="recent-item">
+          <div class="recent-date">
+            <strong class="mono-data">{{ exam.dayLabel }}</strong>
+            <span>{{ exam.monthLabel }}</span>
+          </div>
+          <div class="recent-copy">
+            <strong>{{ exam.title }}</strong>
+            <span>{{ exam.timeLabel }}</span>
+          </div>
+          <StatusBadge :status="exam.rawStatus" :label="exam.statusText" />
+          <div class="recent-score">
+            <span>成绩</span>
+            <strong class="mono-data">{{ exam.score ?? '—' }}</strong>
+          </div>
+          <el-button
+            v-if="exam.canEnter"
+            type="primary"
+            plain
+            size="small"
+            @click="$emit('enterExam', exam.examId)"
+          >
+            进入
+          </el-button>
+          <span v-else class="recent-placeholder">—</span>
+        </article>
+      </div>
+      <el-empty v-else description="暂无考试记录" :image-size="88" />
+    </section>
   </div>
 </template>
 
 <script setup>
-/**
- * 首页仪表盘逻辑
- * 展示用户概览信息和快捷入口
- */
 import { computed } from 'vue'
-import { EditPen, StarFilled, Document, DataAnalysis, Calendar } from '@element-plus/icons-vue'
+import {
+  ArrowRight,
+  DataLine,
+  DataAnalysis,
+  Document,
+  EditPen,
+  StarFilled,
+} from '@element-plus/icons-vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
 
 const props = defineProps({
   userName: { type: String, default: '辅导员' },
@@ -112,233 +177,637 @@ const props = defineProps({
 
 defineEmits(['navigate', 'enterExam'])
 
-// ==================== 当前日期 ====================
-const currentDate = computed(() => {
-  const now = new Date()
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  const weekDays = ['日', '一', '二', '三', '四', '五', '六']
-  const weekDay = weekDays[now.getDay()]
-  return `${year}年${month}月${day}日 星期${weekDay}`
-})
-
-// ==================== 考试状态映射 ====================
 const statusMap = {
   not_started: '未开始',
   normal: '进行中',
+  ongoing: '进行中',
   ended: '已结束',
   closed: '已关闭',
   submitted: '已提交',
 }
 
-// ==================== 最近考试列表 ====================
-const recentExams = computed(() => {
-  return props.examList.slice(0, 5).map((exam) => {
-    const examId = exam.exam_id || exam.id
-    const scoreData = props.examScores[examId] || {}
-    const rawStatus = exam.exam_status || exam.status
+const todayLabel = computed(() => {
+  const now = new Date()
+  const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+  return `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${weekDays[now.getDay()]}`
+})
+
+const greeting = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 6) return '夜深了'
+  if (hour < 11) return '早上好'
+  if (hour < 14) return '中午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+})
+
+function examIdOf(exam) {
+  return exam.exam_id ?? exam.id
+}
+
+function startDate(exam) {
+  const raw = exam.start_time || exam.time
+  const date = raw ? new Date(raw) : null
+  return date && !Number.isNaN(date.getTime()) ? date : null
+}
+
+function dateParts(date) {
+  if (!date) return { dateLabel: '时间待定', timeLabel: '具体时间以通知为准', dayLabel: '--', monthLabel: '' }
+  return {
+    dateLabel: `${date.getMonth() + 1} 月 ${date.getDate()} 日`,
+    timeLabel: `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
+    dayLabel: String(date.getDate()).padStart(2, '0'),
+    monthLabel: `${date.getMonth() + 1} 月`,
+  }
+}
+
+function canEnter(exam) {
+  const status = exam.exam_status || exam.status
+  if (status === 'normal' || status === 'ongoing') return true
+  if (status !== 'not_started') return false
+  const start = startDate(exam)
+  if (!start) return false
+  const diff = start.getTime() - Date.now()
+  return diff > 0 && diff <= 10 * 60 * 1000
+}
+
+const normalizedExams = computed(() => {
+  return props.examList.map((exam) => {
+    const date = startDate(exam)
+    const parts = dateParts(date)
+    const examId = examIdOf(exam)
+    const rawStatus = exam.exam_status || exam.status || ''
     return {
-      examId: examId, // 添加考试ID，用于进入考试
-      title: exam.exam_name || exam.name || '未知考试',
-      score: scoreData.score,
-      status: rawStatus,
+      examId,
+      title: exam.exam_name || exam.name || exam.title || '未命名考试',
+      rawStatus,
       statusText: statusMap[rawStatus] || rawStatus || '未知',
-      examTime: exam.start_time || exam.time || '未知',
+      canEnter: canEnter(exam),
+      ...parts,
+      timestamp: date ? date.getTime() : Number.POSITIVE_INFINITY,
     }
   })
 })
 
-// ==================== 标签类型判断 ====================
-function getScoreTagType(score) {
-  if (score === null || score === undefined) return 'info'
-  if (score >= 90) return 'success'
-  if (score >= 60) return 'warning'
-  return 'danger'
-}
+const nextExam = computed(() => {
+  const candidates = normalizedExams.value
+    .filter((exam) => ['not_started', 'normal', 'ongoing'].includes(exam.rawStatus))
+    .sort((a, b) => a.timestamp - b.timestamp)
+  return candidates[0] || null
+})
 
-function getStatusTagType(status) {
-  const typeMap = {
-    not_started: 'info',
-    normal: 'success',
-    ended: '',
-    closed: 'warning',
-    submitted: 'primary',
-  }
-  return typeMap[status] || 'info'
-}
+const nextExamHint = computed(() => {
+  if (!nextExam.value) return ''
+  if (nextExam.value.canEnter) return '考试入口现已开放，请按时进入。'
+  if (nextExam.value.rawStatus === 'not_started') return '开考前 10 分钟开放入场。'
+  return '请留意考试安排。'
+})
 
-/**
- * 判断仪表盘中的考试是否可以进入
- * 进行中可直接进入；未开始的考试提前10分钟可入场
- * @param {Object} row - recentExams 中的行数据
- * @returns {boolean} 是否可以进入
- */
-function canEnterDashboardExam(row) {
-  if (row.status === 'normal') {
-    return true
-  }
-  if (row.status === 'not_started' && row.examTime) {
-    const startTimestamp = new Date(row.examTime).getTime() // 考试开始时间戳
-    const now = Date.now() // 当前时间戳
-    const tenMinutesMs = 10 * 60 * 1000 // 10分钟的毫秒数
-    return now >= startTimestamp - tenMinutesMs && now < startTimestamp
-  }
-  return false
-}
+const recentExams = computed(() => {
+  return [...normalizedExams.value]
+    .sort((a, b) => {
+      if (a.timestamp === b.timestamp) return (b.examId || 0) - (a.examId || 0)
+      return b.timestamp - a.timestamp
+    })
+    .slice(0, 6)
+    .map((exam) => {
+      const score = props.examScores[exam.examId]?.score
+      return { ...exam, score: score ?? null }
+    })
+})
+
+const scoreValues = computed(() => {
+  return Object.values(props.examScores)
+    .map((item) => item?.score)
+    .filter((score) => typeof score === 'number')
+})
+
+const totalExamCount = computed(() => props.examList.length)
+const scoredExamCount = computed(() => scoreValues.value.length)
+const averageScore = computed(() => {
+  if (!scoreValues.value.length) return null
+  const total = scoreValues.value.reduce((sum, score) => sum + score, 0)
+  return Math.round((total / scoreValues.value.length) * 10) / 10
+})
+
+const entries = [
+  {
+    target: 'practice',
+    title: '日常练习',
+    description: '随机抽取题目，持续巩固知识',
+    icon: EditPen,
+  },
+  {
+    target: 'collection',
+    title: '我的收藏',
+    description: '回看已收藏的题目与解析',
+    icon: StarFilled,
+  },
+  {
+    target: 'exam',
+    title: '考试中心',
+    description: '查看考试安排与入场状态',
+    icon: Document,
+  },
+  {
+    target: 'score',
+    title: '我的成绩',
+    description: '查看结果与各题得分明细',
+    icon: DataAnalysis,
+  },
+]
 </script>
 
 <style scoped>
 .dashboard {
-  padding: 0;
+  display: grid;
+  gap: 28px;
 }
 
-/* ==================== 欢迎横幅 ==================== */
-.welcome-banner {
-  background: linear-gradient(135deg, #409eff, #337ecc);
-  border-radius: 12px;
-  padding: 32px 40px;
+.dashboard-intro {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
-  color: #fff;
+  justify-content: space-between;
+  gap: 28px;
 }
 
-.welcome-left {
+.intro-kicker,
+.section-kicker {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+
+.dashboard-intro h1 {
+  margin: 8px 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(27px, 3vw, 38px);
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+}
+
+.dashboard-intro p {
+  margin: 0;
+  color: var(--ink-600);
+}
+
+.intro-seal {
+  display: grid;
+  width: 74px;
+  height: 74px;
+  flex: 0 0 auto;
+  grid-template-columns: 1fr 1fr;
+  padding: 10px;
+  color: var(--accent);
+  border: 1px solid #d8b9ae;
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.4;
+  place-items: center;
+  transform: rotate(-2deg);
+}
+
+.priority-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  gap: 20px;
+}
+
+.next-exam-card {
+  display: flex;
+  min-height: 292px;
+  flex-direction: column;
+  padding: 26px 28px;
+  color: #fffaf3;
+  background: var(--ink-950);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 27px;
+  color: rgba(255, 250, 243, 0.5);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.next-exam-main {
   flex: 1;
 }
 
-.welcome-title {
-  font-size: 26px;
-  font-weight: 700;
-  margin: 0 0 8px 0;
-  color: #fff;
+.exam-date {
+  margin: 0 0 5px;
+  color: #dba08f;
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.welcome-subtitle {
-  font-size: 14px;
+.next-exam-main h2 {
+  max-width: 650px;
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.5vw, 30px);
+  line-height: 1.45;
+}
+
+.exam-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
   margin: 0;
-  opacity: 0.85;
-  color: #fff;
+  color: rgba(255, 250, 243, 0.5);
+  font-size: 12px;
 }
 
-.welcome-right {
+.exam-meta span + span::before {
+  margin-right: 20px;
+  color: rgba(255, 250, 243, 0.2);
+  content: '·';
+}
+
+.card-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  opacity: 0.9;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+  padding-top: 17px;
+  color: rgba(255, 250, 243, 0.48);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
 }
 
-.calendar-icon {
-  font-size: 20px;
+.next-exam-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 20px;
 }
 
-.date-text {
+.empty-mark {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 auto;
+  color: rgba(255, 250, 243, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 21px;
+  place-items: center;
+}
+
+.next-exam-empty h2 {
+  margin: 0 0 5px;
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+
+.next-exam-empty p {
+  margin: 0;
+  color: rgba(255, 250, 243, 0.48);
+  font-size: 12px;
+}
+
+.waiting-note {
+  color: rgba(255, 250, 243, 0.5);
+}
+
+.study-summary {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+}
+
+.summary-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.summary-heading h2 {
+  margin: 5px 0 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+
+.summary-period {
+  padding-top: 2px;
+  color: var(--ink-500);
+  font-size: 10px;
+}
+
+.metric-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  align-items: center;
+}
+
+.metric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 4px 14px;
+  border-right: 1px solid var(--line);
+}
+
+.metric:first-child {
+  padding-left: 0;
+}
+
+.metric:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.metric-label {
+  color: var(--ink-600);
+  font-size: 11px;
+}
+
+.metric strong {
+  margin: 6px 0 2px;
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 1.1;
+}
+
+.metric small {
+  color: var(--ink-500);
+  font-size: 9px;
+}
+
+.summary-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-top: 20px;
+  padding-top: 13px;
+  color: var(--ink-500);
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.summary-note .el-icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.quick-section .section-heading {
+  margin-bottom: 13px;
+}
+
+.quick-section .section-heading h2 {
+  margin-top: 5px;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.quick-card {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 17px;
+  color: var(--ink-900);
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: transform 180ms var(--ease-out), border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.quick-card:hover {
+  transform: translateY(-2px);
+  border-color: #d8b9ae;
+  box-shadow: var(--shadow-sm);
+}
+
+.quick-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 9px 9px 9px 3px;
+  place-items: center;
+}
+
+.quick-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.quick-copy strong {
+  font-size: 13px;
+}
+
+.quick-copy small {
+  overflow: hidden;
+  margin-top: 3px;
+  color: var(--ink-600);
+  font-size: 10px;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* ==================== 区域标题 ==================== */
-.section-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
-  margin-bottom: 16px;
+.quick-arrow {
+  flex: 0 0 auto;
+  color: var(--ink-500);
 }
 
-/* ==================== 功能模块卡片 ==================== */
-.function-cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  margin-bottom: 28px;
-}
-
-.func-card {
-  background: #fff;
-  border-radius: 10px;
-  padding: 24px 20px;
+.recent-heading {
   display: flex;
   align-items: center;
-  gap: 16px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-
-.func-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-}
-
-.func-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.practice-icon {
-  background: #e8f4fd;
-  color: #409eff;
-}
-
-.collection-icon {
-  background: #fef0f0;
-  color: #f56c6c;
-}
-
-.exam-icon {
-  background: #e8f8e8;
-  color: #67c23a;
-}
-
-.score-icon {
-  background: #f0f0f0;
-  color: #909399;
-}
-
-.func-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.func-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: #303133;
-  margin: 0 0 4px 0;
-}
-
-.func-desc {
-  font-size: 12px;
-  color: #909399;
-  margin: 0;
-}
-
-/* ==================== 最近考试 ==================== */
-.recent-section {
-  margin-top: 0;
-}
-
-.card-header {
-  display: flex;
   justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.recent-heading h2 {
+  margin: 5px 0 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+
+.recent-list {
+  display: grid;
+}
+
+.recent-item {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) auto 70px 76px;
   align-items: center;
+  gap: 18px;
+  padding: 15px 22px;
+  border-bottom: 1px solid var(--line);
 }
 
-.header-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
+.recent-item:last-child {
+  border-bottom: 0;
 }
 
-.no-action {
-  color: #c0c4cc;
-  font-size: 12px;
+.recent-item:hover {
+  background: var(--surface-muted);
+}
+
+.recent-date {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--ink-500);
+  font-size: 9px;
+}
+
+.recent-date strong {
+  color: var(--ink-800);
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+.recent-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.recent-copy strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-copy span {
+  margin-top: 2px;
+  color: var(--ink-500);
+  font-size: 10px;
+}
+
+.recent-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.recent-score span {
+  color: var(--ink-500);
+  font-size: 9px;
+}
+
+.recent-score strong {
+  font-family: var(--font-display);
+  font-size: 19px;
+}
+
+.recent-placeholder {
+  color: var(--ink-500);
+  text-align: center;
+}
+
+@media (max-width: 1120px) {
+  .priority-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .study-summary {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard {
+    gap: 22px;
+  }
+
+  .intro-seal {
+    display: none;
+  }
+
+  .next-exam-card {
+    min-height: 270px;
+    padding: 21px;
+  }
+
+  .quick-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .recent-item {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 11px;
+    padding: 13px 16px;
+  }
+
+  .recent-score {
+    align-items: flex-end;
+  }
+
+  .recent-item :deep(.status-badge) {
+    display: none;
+  }
+
+  .recent-item > .el-button,
+  .recent-placeholder {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .metric-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .metric {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    padding: 8px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .metric:last-child {
+    border-bottom: 0;
+  }
+
+  .metric strong {
+    margin: 0;
+    font-size: 23px;
+  }
+
+  .metric small {
+    grid-column: 1 / 2;
+  }
+
+  .card-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 </style>
