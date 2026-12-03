@@ -134,13 +134,14 @@
             <el-option label="户籍所在地 (household_address)" value="household_address" />
             <el-option label="是否经济困难 (is_financial_difficulty)" value="is_financial_difficulty" />
             <el-option label="是否学业困难 (is_academic_difficulty)" value="is_academic_difficulty" />
+            <el-option label="是否在心理关注库 (is_psychological_concern)" value="is_psychological_concern" />
             <el-option label="室友 (roommates)" value="roommates" />
             <el-option label="同班同学 (classmates)" value="classmates" />
           </el-select>
           <div class="tip-text">
             <span v-if="questionForm.type === 'single'">单选题：选择一个字段；室友 roommates 会生成分组选项</span>
             <span v-else-if="questionForm.type === 'multi'">多选题：支持字段名、field:value 条目或 classmates</span>
-            <span v-else-if="questionForm.type === 'judge'">判断题：只能选择布尔类型字段（is_financial_difficulty 或 is_academic_difficulty）</span>
+            <span v-else-if="questionForm.type === 'judge'">判断题：只能选择布尔类型字段（is_financial_difficulty / is_academic_difficulty / is_psychological_concern）</span>
             <span v-else>简答题：可以留空</span>
           </div>
         </el-form-item>

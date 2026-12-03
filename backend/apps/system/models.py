@@ -249,6 +249,12 @@ class Student(models.Model):
         verbose_name='是否经济困难',
     )
 
+    # 是否在心理关注库（心理健康重点关注名单）
+    is_psychological_concern = models.BooleanField(
+        default=False,
+        verbose_name='是否在心理关注库',
+    )
+
     # 学籍状态
     enrollment_status = models.CharField(
         max_length=50,

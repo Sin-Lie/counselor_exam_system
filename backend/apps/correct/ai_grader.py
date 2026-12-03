@@ -33,6 +33,7 @@ STUDENT_FIELD_LABELS = {
     'dorm_address': '住宿地址',
     'off_campus_address': '校外住宿地址',
     'is_financial_difficulty': '是否经济困难',
+    'is_psychological_concern': '是否在心理关注库',
     'enrollment_status': '学籍状态',
 }
 
@@ -57,10 +58,12 @@ def _get_standard_answer_for_ai(question_item):
     if not student:
         return {}
 
+    from apps.exam.services import BOOLEAN_FIELD_NAMES
+
     result = {}
     for field, label in STUDENT_FIELD_LABELS.items():
         value = getattr(student, field, None)
-        if field in ('is_academic_difficulty', 'is_financial_difficulty'):
+        if field in BOOLEAN_FIELD_NAMES:
             value = '是' if value else '否'
         elif value is None:
             value = ''

@@ -9,6 +9,9 @@ urlpatterns = [
     path('import/users/', views.ImportUsersView.as_view(), name='import_users'),
     # 7.2 导入学生信息
     path('import/students/', views.ImportStudentsView.as_view(), name='import_students'),
+    # 7.2a 导入心理关注名单（仅置 is_psychological_concern = 1）
+    path('import/psychological-concerns/', views.ImportPsychologicalConcernsView.as_view(),
+         name='import_psychological_concerns'),
     # 7.3.1 用户列表
     path('user/list/', views.UserListView.as_view(), name='user_list'),
     # 7.3.2 启用/禁用用户

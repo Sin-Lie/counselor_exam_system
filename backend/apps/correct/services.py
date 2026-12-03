@@ -38,10 +38,12 @@ def _get_standard_answer(question_item):
     if not student:
         return {}
 
+    from apps.exam.services import BOOLEAN_FIELD_NAMES
+
     result = {}
     for field, label in STUDENT_FIELD_LABELS.items():
         value = getattr(student, field, None)
-        if field in ('is_academic_difficulty', 'is_financial_difficulty'):
+        if field in BOOLEAN_FIELD_NAMES:
             # 布尔字段转为"是"/"否"
             value = '是' if value else '否'
         elif value is None:

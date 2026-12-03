@@ -36,6 +36,21 @@ export function importStudents(data) {
 }
 
 /**
+ * 导入心理关注名单接口
+ * 只把名单内学生的 is_psychological_concern 置为 1，不新增学生、不改动其他字段
+ * @param {FormData} data - 导入文件数据
+ * @returns {Promise} 返回导入结果，包含success_num、fail_num、fail_reason
+ */
+export function importPsychologicalConcerns(data) {
+  return request({
+    url: '/system/import/psychological-concerns/',
+    method: 'post',
+    data,
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+/**
  * 用户列表接口
  * @param {Object} params - 查询参数
  * @param {number} params.page - 页码，默认1

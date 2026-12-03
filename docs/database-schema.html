@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>辅导员考试系统 · 数据库结构说明</title>
+<style>
+  :root{
+    --bg:#f4f6fa;
+    --card:#ffffff;
+    --ink:#151d2b;
+    --ink-2:#46536b;
+    --ink-3:#8b97a9;
+    --line:#e4e9f2;
+    --line-2:#eef2f8;
+    --brand:#2f6feb;
+    --brand-soft:#eaf1ff;
+    --c-auth:#2f6feb;
+    --c-system:#0e9f6e;
+    --c-exam:#c2410c;
+    --c-correct:#7c3aed;
+    --c-practice:#0891b2;
+    --pk:#b45309;
+    --fk:#0e7490;
+    --uk:#7c3aed;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:14px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1440px;margin:0 auto;padding:32px 28px 80px;display:grid;grid-template-columns:236px minmax(0,1fr);gap:32px;align-items:start;}
+
+  /* ---------- 侧栏 ---------- */
+  .side{position:sticky;top:24px;font-size:13px;}
+  .side h4{margin:0 0 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:600;}
+  .side nav{display:flex;flex-direction:column;gap:1px;margin-bottom:22px;}
+  .side a{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 10px;border-radius:7px;color:var(--ink-2);text-decoration:none;transition:.15s;}
+  .side a:hover{background:#fff;color:var(--brand);}
+  .side a span.n{font-family:var(--mono);font-size:11px;color:var(--ink-3);}
+  .side .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;transform:translateY(-1px);}
+
+  /* ---------- 头部 ---------- */
+  header.hero{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:30px 34px;margin-bottom:22px;position:relative;overflow:hidden;}
+  header.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,#eaf1ff 0%,rgba(234,241,255,0) 70%);}
+  .eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--brand);font-weight:700;margin-bottom:8px;}
+  header.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.01em;font-weight:700;}
+  header.hero p{margin:0;color:var(--ink-2);font-size:14px;}
+  .stats{display:flex;gap:34px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line-2);flex-wrap:wrap;position:relative;z-index:1;}
+  .stat b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+  .stat small{color:var(--ink-3);font-size:12px;}
+
+  /* ---------- 卡片 ---------- */
+  section.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 26px;margin-bottom:18px;}
+  .card > h2{margin:0 0 4px;font-size:17px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;}
+  .card > h2 .idx{font-family:var(--mono);font-size:11px;color:var(--ink-3);font-weight:400;background:var(--bg);border:1px solid var(--line);padding:1px 6px;border-radius:5px;}
+  .sub{color:var(--ink-3);font-size:13px;margin:0 0 18px;}
+
+  /* ---------- 表 ---------- */
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{background:#fafbfd;text-align:left;font-weight:600;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  tbody td{padding:9px 14px;border-bottom:1px solid var(--line-2);vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#fbfcfe;}
+  td.f{font-family:var(--mono);font-size:12.5px;color:var(--ink);white-space:nowrap;font-weight:500;}
+  td.t{font-family:var(--mono);font-size:12px;color:var(--ink-2);white-space:nowrap;}
+  td.d{color:var(--ink-2);}
+  td.c{white-space:normal;}
+
+  .tag{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:700;line-height:1.5;padding:0 5px;border-radius:4px;margin-right:4px;letter-spacing:.02em;border:1px solid transparent;}
+  .tag.pk{color:#8a4b06;background:#fdf3e3;border-color:#f8e2c0;}
+  .tag.fk{color:#0b5b6b;background:#e6f6f9;border-color:#c8e9ef;}
+  .tag.uk{color:#5b21b6;background:#f2ecfd;border-color:#e2d6f9;}
+  .tag.ix{color:#4b5563;background:#f1f3f6;border-color:#e2e6ee;}
+  .tag.req{color:#9f1239;background:#fdf0f3;border-color:#f8dbe2;}
+  .tag.nul{color:#8b97a9;background:#f8fafc;border-color:#e8edf4;}
+
+  /* ---------- 表头卡 ---------- */
+  .tb-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+  .tb-name{font-family:var(--mono);font-size:14.5px;font-weight:700;background:var(--bg);border:1px solid var(--line);padding:4px 10px;border-radius:7px;}
+  .tb-owner{font-size:12px;font-family:var(--mono);color:var(--ink-3);}
+  .tb-note{font-size:13px;color:var(--ink-2);margin:0 0 14px;}
+
+  /* ---------- 模块网格 ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;}
+  .mod{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:#fff;}
+  .mod .top{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .mod .nm{font-weight:650;font-size:13.5px;}
+  .mod .cnt{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3);}
+  .mod ul{margin:0;padding-left:0;list-style:none;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);line-height:1.85;}
+  .mod ul li::before{content:"·";color:var(--ink-3);margin-right:6px;}
+
+  /* ---------- 图例 ---------- */
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--ink-2);}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;transform:translateY(1px);}
+
+  .svg-box{border:1px solid var(--line);border-radius:12px;background:#fcfdff;padding:8px;overflow-x:auto;}
+  svg{display:block;width:100%;height:auto;min-width:820px;}
+
+  ul.notes{margin:0;padding-left:18px;color:var(--ink-2);}
+  ul.notes li{margin-bottom:9px;}
+  ul.notes li b{color:var(--ink);}
+  code{font-family:var(--mono);font-size:12px;background:#f5f7fa;border:1px solid var(--line-2);padding:1px 5px;border-radius:4px;color:#b4306a;}
+
+  .warn{background:#fff8f0;border:1px solid #f7e0c4;border-left:3px solid #e08b28;border-radius:8px;padding:12px 16px;color:#7c4a10;font-size:13px;margin-top:14px;}
+
+  @media (max-width:1000px){
+    .wrap{grid-template-columns:minmax(0,1fr);padding:20px 16px 60px;}
+    .side{display:none;}
+  }
+  @media print{
+    body{background:#fff;}
+    .side{display:none;}
+    .wrap{display:block;padding:0;}
+    section.card,header.hero{break-inside:avoid;border-color:#ccc;box-shadow:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ 侧栏 ============ -->
+  <aside class="side">
+    <h4>目录</h4>
+    <nav>
+      <a href="#overview">概览</a>
+      <a href="#modules">模块划分</a>
+      <a href="#er">关系图</a>
+      <a href="#relations">外键关系明细</a>
+      <a href="#dict">枚举字典</a>
+    </nav>
+    <h4>数据表</h4>
+    <nav>
+      <a href="#t-users"><span><span class="dot" style="background:var(--c-auth)"></span>users</span><span class="n">01</span></a>
+      <a href="#t-students"><span><span class="dot" style="background:var(--c-system)"></span>students</span><span class="n">02</span></a>
+      <a href="#t-question_templates"><span><span class="dot" style="background:var(--c-system)"></span>question_templates</span><span class="n">03</span></a>
+      <a href="#t-exams"><span><span class="dot" style="background:var(--c-exam)"></span>exams</span><span class="n">04</span></a>
+      <a href="#t-exam_questions"><span><span class="dot" style="background:var(--c-exam)"></span>exam_questions</span><span class="n">05</span></a>
+      <a href="#t-exam_papers"><span><span class="dot" style="background:var(--c-exam)"></span>exam_papers</span><span class="n">06</span></a>
+      <a href="#t-exam_answers"><span><span class="dot" style="background:var(--c-exam)"></span>exam_answers</span><span class="n">07</span></a>
+      <a href="#t-cheat_logs"><span><span class="dot" style="background:var(--c-exam)"></span>cheat_logs</span><span class="n">08</span></a>
+      <a href="#t-grade_publishes"><span><span class="dot" style="background:var(--c-exam)"></span>grade_publishes</span><span class="n">09</span></a>
+      <a href="#t-practice_progresses"><span><span class="dot" style="background:var(--c-practice)"></span>practice_progresses</span><span class="n">10</span></a>
+      <a href="#t-practice_favorites"><span><span class="dot" style="background:var(--c-practice)"></span>practice_favorites</span><span class="n">11</span></a>
+      <a href="#t-system_logs"><span><span class="dot" style="background:var(--c-system)"></span>system_logs</span><span class="n">12</span></a>
+      <a href="#t-import_records"><span><span class="dot" style="background:var(--c-system)"></span>import_records</span><span class="n">13</span></a>
+      <a href="#t-ai_grade_config"><span><span class="dot" style="background:var(--c-correct)"></span>ai_grade_config</span><span class="n">14</span></a>
+      <a href="#t-ai_grade_log"><span><span class="dot" style="background:var(--c-correct)"></span>ai_grade_log</span><span class="n">15</span></a>
+    </nav>
+    <h4>附</h4>
+    <nav><a href="#design">设计要点与风险</a></nav>
+  </aside>
+
+  <!-- ============ 主体 ============ -->
+  <main>
+
+    <header class="hero">
+      <div class="eyebrow">Database Schema</div>
+      <h1>辅导员考试系统 · 数据库结构</h1>
+      <p>MySQL 8.0 / utf8mb4 · Django 4.2 ORM 映射 · 依据 <code>apps/*/models.py</code> 与 migrations 整理</p>
+      <div class="stats">
+        <div class="stat"><b>15</b><small>数据表</small></div>
+        <div class="stat"><b>6</b><small>app 模块</small></div>
+        <div class="stat"><b>23</b><small>外键约束</small></div>
+        <div class="stat"><b>11</b><small>索引 / 唯一约束</small></div>
+        <div class="stat"><b>6</b><small>枚举字段</small></div>
+      </div>
+    </header>
+
+    <!-- 概览 -->
+    <section class="card" id="overview">
+      <h2><span class="idx">01</span>整套库怎么读</h2>
+      <p class="sub">先抓三条主线，剩下的表都是附件。</p>
+      <ul class="notes">
+        <li><b>主线一：考生 — 考试 — 题目 — 答案。</b><code>users</code> 里的辅导员既是考生（<code>exam_papers.user_id</code>），也是被考核对象；一场考试为每位考生<b>预生成</b>一套题（<code>exam_questions</code>），每题一条作答（<code>exam_answers</code>）。</li>
+        <li><b>主线二：学生资料驱动出题。</b><code>students</code> 存学生的籍贯、家庭所在地、学籍状态等，<code>question_templates</code> 用占位符（如 <code>{name}</code>）写题干，组卷时把某名学生资料渲染进去 —— 所以「同一场考试，每个人的题干不一样」，题目必须物化到 <code>exam_questions</code>。</li>
+        <li><b>主线三：批改与发布。</b>客观题交卷即判分，主观题走 <code>ai_grade_config</code> / <code>ai_grade_log</code> 自动批改 + 人工复核，成绩要等该场考试<b>所有批改员都发布</b>（<code>grade_publishes</code>）才对辅导员可见。</li>
+      </ul>
+    </section>
+
+    <!-- 模块划分 -->
+    <section class="card" id="modules">
+      <h2><span class="idx">02</span>模块划分</h2>
+      <p class="sub">后端按 Django app 拆分，每个 app 独立管自己的表。</p>
+      <div class="grid">
+        <div class="mod">
+          <div class="top"><span class="dot" style="background:var(--c-auth);width:8px;height:8px;border-radius:50%"></span><span class="nm">accounts · 认证</span><span class="cnt">1 表</span></div>
+          <ul><li>users</li></ul>
+        </div>
+        <div class="mod">
+          <div class="top"><span class="dot" style="background:var(--c-system);width:8px;height:8px;border-radius:50%"></span><span class="nm">system · 基础数据</span><span class="cnt">4 表</span></div>
+          <ul><li>students</li><li>question_templates</li><li>system_logs</li><li>import_records</li></ul>
+        </div>
+        <div class="mod">
+          <div class="top"><span class="dot" style="background:var(--c-exam);width:8px;height:8px;border-radius:50%"></span><span class="nm">exam · 考试核心</span><span class="cnt">6 表</span></div>
+          <ul><li>exams</li><li>exam_questions</li><li>exam_papers</li><li>exam_answers</li><li>cheat_logs</li><li>grade_publishes</li></ul>
+        </div>
+        <div class="mod">
+          <div class="top"><span class="dot" style="background:var(--c-correct);width:8px;height:8px;border-radius:50%"></span><span class="nm">correct · 批改</span><span class="cnt">2 表</span></div>
+          <ul><li>ai_grade_config</li><li>ai_grade_log</li></ul>
+        </div>
+        <div class="mod">
+          <div class="top"><span class="dot" style="background:var(--c-practice);width:8px;height:8px;border-radius:50%"></span><span class="nm">practice · 日常练习</span><span class="cnt">2 表</span></div>
+          <ul><li>practice_progresses</li><li>practice_favorites</li></ul>
+        </div>
+        <div class="mod" style="background:#fbfcfe;border-style:dashed">
+          <div class="top"><span class="nm" style="color:var(--ink-3)">score · 成绩统计</span><span class="cnt">0 表</span></div>
+          <ul style="color:var(--ink-3)"><li>复用 exam_papers / exam_answers 聚合</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ER -->
+    <section class="card" id="er">
+      <h2><span class="idx">03</span>核心关系图</h2>
+      <p class="sub">只画主干 7 张表，日志 / 练习 / AI 配置类表见下方明细。</p>
+      <div class="svg-box">
+        <svg viewBox="0 0 1060 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="数据库核心表关系图">
+          <defs>
+            <marker id="arw" markerWidth="9" markerHeight="9" refX="8" refY="3.2" orient="auto">
+              <path d="M0,0 L8,3.2 L0,6.4 z" fill="#9aa7b8"/>
+            </marker>
+            <style>
+              .bx{fill:#fff;stroke:#dbe3ef;stroke-width:1.2;}
+              .tn{font-family:"SFMono-Regular",Consolas,monospace;font-size:12.5px;font-weight:700;}
+              .tcol{font-family:"SFMono-Regular",Consolas,monospace;font-size:10.5px;fill:#5b6779;}
+              .ln{stroke:#9aa7b8;stroke-width:1.3;fill:none;marker-end:url(#arw);}
+              .lb{font-size:10px;fill:#8b97a9;font-family:-apple-system,"PingFang SC",sans-serif;paint-order:stroke;stroke:#fcfdff;stroke-width:3px;stroke-linejoin:round;}
+            </style>
+          </defs>
+
+          <!-- 连线 -->
+          <path class="ln" d="M200,315 L248,312"/>
+          <path class="ln" d="M420,300 L498,268"/>
+          <path class="ln" d="M420,342 L498,442"/>
+          <path class="ln" d="M360,152 L360,170 L600,170 L600,177"/>
+          <path class="ln" d="M440,505 L498,320"/>
+          <path class="ln" d="M700,245 L788,205"/>
+          <path class="ln" d="M890,262 L890,330"/>
+
+          <!-- users -->
+          <g>
+            <rect class="bx" x="40" y="250" width="160" height="130" rx="10"/>
+            <line x1="40" y1="278" x2="200" y2="278" stroke="#eef2f8"/>
+            <text class="tn" x="56" y="269" fill="#2f6feb">users</text>
+            <text class="tcol" x="56" y="298">PK  id</text>
+            <text class="tcol" x="56" y="316">UK  username</text>
+            <text class="tcol" x="56" y="334">    password</text>
+            <text class="tcol" x="56" y="352">    role / status</text>
+            <text class="tcol" x="56" y="370">    display_name</text>
+          </g>
+
+          <!-- students -->
+          <g>
+            <rect class="bx" x="270" y="42" width="180" height="110" rx="10"/>
+            <line x1="270" y1="70" x2="450" y2="70" stroke="#eef2f8"/>
+            <text class="tn" x="286" y="61" fill="#0e9f6e">students</text>
+            <text class="tcol" x="286" y="88">PK  id（学号）</text>
+            <text class="tcol" x="286" y="106">    name / class</text>
+            <text class="tcol" x="286" y="124">FK  advisor_id</text>
+            <text class="tcol" x="286" y="142">    籍贯 / 家庭 / 学籍</text>
+          </g>
+
+          <!-- exam_questions -->
+          <g>
+            <rect class="bx" x="500" y="180" width="200" height="180" rx="10"/>
+            <line x1="500" y1="208" x2="700" y2="208" stroke="#eef2f8"/>
+            <text class="tn" x="516" y="199" fill="#c2410c">exam_questions</text>
+            <text class="tcol" x="516" y="226">PK  id</text>
+            <text class="tcol" x="516" y="244">FK  exam_id</text>
+            <text class="tcol" x="516" y="262">FK  user_id（考生）</text>
+            <text class="tcol" x="516" y="280">FK  student_id</text>
+            <text class="tcol" x="516" y="298">FK  template_id</text>
+            <text class="tcol" x="516" y="316">    question_text</text>
+            <text class="tcol" x="516" y="334">    options / correct_answer</text>
+            <text class="tcol" x="516" y="352">    score / sort_order</text>
+          </g>
+
+          <!-- exams -->
+          <g>
+            <rect class="bx" x="250" y="250" width="170" height="130" rx="10"/>
+            <line x1="250" y1="278" x2="420" y2="278" stroke="#eef2f8"/>
+            <text class="tn" x="266" y="269" fill="#c2410c">exams</text>
+            <text class="tcol" x="266" y="298">PK  id</text>
+            <text class="tcol" x="266" y="316">    name</text>
+            <text class="tcol" x="266" y="334">    start_time / 时长</text>
+            <text class="tcol" x="266" y="352">    status</text>
+            <text class="tcol" x="266" y="370">    question_config (JSON)</text>
+          </g>
+
+          <!-- exam_papers -->
+          <g>
+            <rect class="bx" x="500" y="400" width="200" height="130" rx="10"/>
+            <line x1="500" y1="428" x2="700" y2="428" stroke="#eef2f8"/>
+            <text class="tn" x="516" y="419" fill="#c2410c">exam_papers</text>
+            <text class="tcol" x="516" y="446">PK  id（paper_id）</text>
+            <text class="tcol" x="516" y="464">UK  (exam_id, user_id)</text>
+            <text class="tcol" x="516" y="482">FK  assigned_grader_id</text>
+            <text class="tcol" x="516" y="500">    status / 三个分数列</text>
+            <text class="tcol" x="516" y="518">    is_graded / cheat_flag</text>
+          </g>
+
+          <!-- question_templates -->
+          <g>
+            <rect class="bx" x="250" y="460" width="190" height="110" rx="10"/>
+            <line x1="250" y1="488" x2="440" y2="488" stroke="#eef2f8"/>
+            <text class="tn" x="266" y="479" fill="#0e9f6e">question_templates</text>
+            <text class="tcol" x="266" y="506">PK  id</text>
+            <text class="tcol" x="266" y="524">    question_type</text>
+            <text class="tcol" x="266" y="542">    stem（含占位符）</text>
+            <text class="tcol" x="266" y="560">    param_field / is_active</text>
+          </g>
+
+          <!-- exam_answers -->
+          <g>
+            <rect class="bx" x="790" y="130" width="200" height="130" rx="10"/>
+            <line x1="790" y1="158" x2="990" y2="158" stroke="#eef2f8"/>
+            <text class="tn" x="806" y="149" fill="#c2410c">exam_answers</text>
+            <text class="tcol" x="806" y="176">PK  id</text>
+            <text class="tcol" x="806" y="194">FK  question_id</text>
+            <text class="tcol" x="806" y="212">    content / score</text>
+            <text class="tcol" x="806" y="230">FK  graded_by_id</text>
+            <text class="tcol" x="806" y="248">    is_correct / remark</text>
+          </g>
+
+          <!-- ai_grade_log -->
+          <g>
+            <rect class="bx" x="790" y="330" width="200" height="110" rx="10"/>
+            <line x1="790" y1="358" x2="990" y2="358" stroke="#eef2f8"/>
+            <text class="tn" x="806" y="349" fill="#7c3aed">ai_grade_log</text>
+            <text class="tcol" x="806" y="376">PK  id</text>
+            <text class="tcol" x="806" y="394">FK  answer_id</text>
+            <text class="tcol" x="806" y="412">    prompt_sent / response_raw</text>
+            <text class="tcol" x="806" y="430">    score_returned / status</text>
+          </g>
+
+          <!-- 标注 -->
+          <text class="lb" x="204" y="298">创建人</text>
+          <text class="lb" x="470" y="164">考生</text>
+          <text class="lb" x="704" y="192">1 : N</text>
+          <text class="lb" x="896" y="300">批改</text>
+          <text class="lb" x="424" y="404">1 : N</text>
+
+          <!-- 图例 -->
+          <g>
+            <text class="lb" x="40" y="440" style="font-size:11px;fill:#8b97a9">图例</text>
+            <rect x="40" y="452" width="9" height="9" rx="2" fill="#2f6feb"/><text class="lb" x="56" y="461">认证</text>
+            <rect x="106" y="452" width="9" height="9" rx="2" fill="#0e9f6e"/><text class="lb" x="122" y="461">基础数据</text>
+            <rect x="192" y="452" width="9" height="9" rx="2" fill="#c2410c"/><text class="lb" x="208" y="461">考试</text>
+            <rect x="40" y="476" width="9" height="9" rx="2" fill="#7c3aed"/><text class="lb" x="56" y="485">AI 批改</text>
+            <rect x="106" y="476" width="9" height="9" rx="2" fill="#0891b2"/><text class="lb" x="122" y="485">练习（未绘）</text>
+          </g>
+        </svg>
+      </div>
+      <div class="legend">
+        <span><b>读法</b></span>
+        <span>箭头 = 一对多方向（父表 → 子表）</span>
+        <span>PK 主键 · FK 外键 · UK 唯一约束</span>
+        <span>连线只画主干，日志 / 练习类表见下方明细</span>
+      </div>
+    </section>
+
+    <!-- 外键关系明细 -->
+    <section class="card" id="relations">
+      <h2><span class="idx">04</span>外键关系明细</h2>
+      <p class="sub">共 23 条外键。删除策略直接决定「删一条数据会不会带塌一片」，迁移前务必确认。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr><th>#</th><th>从表（多）</th><th>外键字段</th><th>主表（一）</th><th>语义</th><th>删除策略</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td class="f">students</td><td class="f">advisor_id</td><td class="f">users</td><td class="d">该生的辅导员</td><td class="c"><span class="tag nul">SET NULL</span></td></tr>
+            <tr><td>2</td><td class="f">exams</td><td class="f">created_by_id</td><td class="f">users</td><td class="d">考试创建人</td><td class="c"><span class="tag nul">SET NULL</span></td></tr>
+            <tr><td>3</td><td class="f">exam_questions</td><td class="f">exam_id</td><td class="f">exams</td><td class="d">所属考试</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>4</td><td class="f">exam_questions</td><td class="f">user_id</td><td class="f">users</td><td class="d">考生</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>5</td><td class="f">exam_questions</td><td class="f">student_id</td><td class="f">students</td><td class="d">题目引用的学生</td><td class="c"><span class="tag nul">SET NULL</span></td></tr>
+            <tr><td>6</td><td class="f">exam_questions</td><td class="f">template_id</td><td class="f">question_templates</td><td class="d">来源模板</td><td class="c"><span class="tag nul">SET NULL</span></td></tr>
+            <tr><td>7</td><td class="f">exam_papers</td><td class="f">exam_id</td><td class="f">exams</td><td class="d">所属考试</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>8</td><td class="f">exam_papers</td><td class="f">user_id</td><td class="f">users</td><td class="d">考生</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>9</td><td class="f">exam_papers</td><td class="f">assigned_grader_id</td><td class="f">users</td><td class="d">分配的批改员</td><td class="c"><span class="tag nul">SET NULL</span></td></tr>
+            <tr><td>10</td><td class="f">exam_answers</td><td class="f">question_id</td><td class="f">exam_questions</td><td class="d">对应题目</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>11</td><td class="f">exam_answers</td><td class="f">graded_by_id</td><td class="f">users</td><td class="d">批改人</td><td class="c"><span class="tag nul">SET NULL</span></td></tr>
+            <tr><td>12</td><td class="f">cheat_logs</td><td class="f">exam_id</td><td class="f">exams</td><td class="d">相关考试</td><td class="c"><span class="tag nul">SET NULL</span></td></tr>
+            <tr><td>13</td><td class="f">cheat_logs</td><td class="f">user_id</td><td class="f">users</td><td class="d">违规考生</td><td class="c"><span class="tag nul">SET NULL</span></td></tr>
+            <tr><td>14</td><td class="f">grade_publishes</td><td class="f">exam_id</td><td class="f">exams</td><td class="d">被发布的考试</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>15</td><td class="f">grade_publishes</td><td class="f">grader_id</td><td class="f">users</td><td class="d">发布人（批改员）</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>16</td><td class="f">practice_progresses</td><td class="f">user_id</td><td class="f">users</td><td class="d">辅导员</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>17</td><td class="f">practice_progresses</td><td class="f">student_id</td><td class="f">students</td><td class="d">学生</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>18</td><td class="f">practice_progresses</td><td class="f">template_id</td><td class="f">question_templates</td><td class="d">题目模板</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>19</td><td class="f">practice_favorites</td><td class="f">user_id</td><td class="f">users</td><td class="d">辅导员</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>20</td><td class="f">practice_favorites</td><td class="f">student_id</td><td class="f">students</td><td class="d">学生</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>21</td><td class="f">practice_favorites</td><td class="f">template_id</td><td class="f">question_templates</td><td class="d">题目模板</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>22</td><td class="f">ai_grade_log</td><td class="f">answer_id</td><td class="f">exam_answers</td><td class="d">被批改的答案</td><td class="c"><span class="tag req">CASCADE</span></td></tr>
+            <tr><td>23</td><td class="f">system_logs</td><td class="f">operator_id</td><td class="f">users</td><td class="d">操作人</td><td class="c"><span class="tag nul">SET NULL</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="warn">
+        <b>级联风险：</b>删除一条 <code>users</code> 记录会连带删除该用户的全部 <code>exam_questions</code>、<code>exam_papers</code>、<code>grade_publishes</code>、练习记录；而 <code>exam_answers</code> 只跟着 <code>exam_questions</code> 级联。删考试同样会连带删题目、试卷、发布记录，但 <code>cheat_logs</code> 会保留成孤儿行（exam_id 置空）。
+      </div>
+    </section>
+
+    <!-- 枚举字典 -->
+    <section class="card" id="dict">
+      <h2><span class="idx">05</span>枚举字段字典</h2>
+      <p class="sub">数据库里存的是整数或短字符串，含义只在代码里 —— 查库时对照这张表。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>存储值</th><th>含义</th><th>备注</th></tr></thead>
+          <tbody>
+            <tr><td class="f">users.role</td><td class="t">1</td><td class="d">辅导员</td><td class="c">默认值</td></tr>
+            <tr><td class="f">users.role</td><td class="t">2</td><td class="d">批改员</td><td class="c">—</td></tr>
+            <tr><td class="f">users.role</td><td class="t">3</td><td class="d">超级管理员</td><td class="c">唯一可配置题库 / 组卷的角色</td></tr>
+            <tr><td class="f">users.status</td><td class="t">0 / 1</td><td class="d">禁用 / 启用</td><td class="c">默认 1</td></tr>
+            <tr><td class="f">*.question_type</td><td class="t">single</td><td class="d">单选题</td><td class="c">客观题，自动判分</td></tr>
+            <tr><td class="f">*.question_type</td><td class="t">multi</td><td class="d">多选题</td><td class="c">客观题，需全对才得分</td></tr>
+            <tr><td class="f">*.question_type</td><td class="t">judge</td><td class="d">判断题</td><td class="c">客观题</td></tr>
+            <tr><td class="f">*.question_type</td><td class="t">essay</td><td class="d">简答题</td><td class="c">主观题，AI / 人工批改</td></tr>
+            <tr><td class="f">exams.status</td><td class="t">0</td><td class="d">未发布</td><td class="c">默认值，可改题</td></tr>
+            <tr><td class="f">exams.status</td><td class="t">1</td><td class="d">进行中</td><td class="c">开考后试卷只读</td></tr>
+            <tr><td class="f">exams.status</td><td class="t">2</td><td class="d">已结束</td><td class="c">可进入批改</td></tr>
+            <tr><td class="f">exams.status</td><td class="t">3</td><td class="d">已关闭</td><td class="c">需管理员手动操作</td></tr>
+            <tr><td class="f">exam_papers.status</td><td class="t">0 / 1</td><td class="d">未开始 / 进行中</td><td class="c">—</td></tr>
+            <tr><td class="f">exam_papers.status</td><td class="t">2 / 3</td><td class="d">已交卷 / 异常交卷</td><td class="c">异常交卷由防作弊触发</td></tr>
+            <tr><td class="f">ai_grade_log.status</td><td class="t">success</td><td class="d">批改成功</td><td class="c">—</td></tr>
+            <tr><td class="f">ai_grade_log.status</td><td class="t">failed</td><td class="d">批改失败</td><td class="c">失败原因写入 error_msg</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== 表结构明细 ========== -->
+    <section class="card" id="t-users">
+      <h2><span class="idx">表 01</span>users · 用户</h2>
+      <div class="tb-head"><span class="tb-name">users</span><span class="tb-owner">accounts.User · Django 自定义 User</span></div>
+      <p class="tb-note">系统唯一的账号表，三类角色共用。辅导员的登录账号即工号。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">用户 ID</td></tr>
+            <tr><td class="f">username</td><td class="t">varchar(50)</td><td class="c"><span class="tag uk">UNIQUE</span><span class="tag req">NOT NULL</span></td><td class="d">登录账号（辅导员=工号，管理员=字母+数字）</td></tr>
+            <tr><td class="f">password</td><td class="t">varchar(200)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">密码。<b>明文存储</b>，不哈希</td></tr>
+            <tr><td class="f">role</td><td class="t">smallint</td><td class="c"><span class="tag req">NOT NULL</span> default 1</td><td class="d">角色：1 辅导员 / 2 批改员 / 3 超管</td></tr>
+            <tr><td class="f">status</td><td class="t">smallint</td><td class="c"><span class="tag req">NOT NULL</span> default 1</td><td class="d">0 禁用 / 1 启用</td></tr>
+            <tr><td class="f">phone</td><td class="t">varchar(20)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">手机号，会被同步到 students.advisor_phone</td></tr>
+            <tr><td class="f">display_name</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">真实姓名</td></tr>
+            <tr><td class="f">created_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">创建时间</td></tr>
+            <tr><td class="f">updated_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">最后更新时间（每次 save 刷新）</td></tr>
+            <tr><td class="f">last_login_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">最后登录时间</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-students">
+      <h2><span class="idx">表 02</span>students · 学生信息</h2>
+      <div class="tb-head"><span class="tb-name">students</span><span class="tb-owner">system.Student</span></div>
+      <p class="tb-note">全库字段最宽的表，是「生情熟知」的出题素材库 —— 题干模板从这里取籍贯、家庭所在地、学籍状态等填入。主键直接用<b>学号</b>，不是自增。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span></td><td class="d">学号（业务主键，无自增）</td></tr>
+            <tr><td class="f">name</td><td class="t">varchar(100)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">姓名</td></tr>
+            <tr><td class="f">gender</td><td class="t">varchar(10)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">性别</td></tr>
+            <tr><td class="f">college</td><td class="t">varchar(100)</td><td class="c"><span class="tag nul">NULL</span><span class="tag ix">INDEX</span></td><td class="d">学院</td></tr>
+            <tr><td class="f">grade</td><td class="t">varchar(100)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">年级</td></tr>
+            <tr><td class="f">class</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span><span class="tag ix">INDEX</span></td><td class="d">班级。ORM 字段名 <code>class_name</code>，列名映射为 <code>class</code></td></tr>
+            <tr><td class="f">major</td><td class="t">varchar(100)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">专业</td></tr>
+            <tr><td class="f">advisor_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag nul">NULL</span></td><td class="d">辅导员（SET NULL）</td></tr>
+            <tr><td class="f">advisor_name</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span><span class="tag ix">INDEX</span></td><td class="d">辅导员姓名，冗余存储</td></tr>
+            <tr><td class="f">advisor_phone</td><td class="t">varchar(20)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">辅导员电话，冗余存储</td></tr>
+            <tr><td class="f">advisor_username</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">辅导员工号，Excel 导入时可直接填</td></tr>
+            <tr><td class="f">ethnicity</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">民族</td></tr>
+            <tr><td class="f">native_place</td><td class="t">varchar(200)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">籍贯</td></tr>
+            <tr><td class="f">origin_place</td><td class="t">varchar(200)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">生源地</td></tr>
+            <tr><td class="f">family_address</td><td class="t">varchar(200)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">家庭所在地</td></tr>
+            <tr><td class="f">household_address</td><td class="t">varchar(200)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">户籍所在地</td></tr>
+            <tr><td class="f">is_academic_difficulty</td><td class="t">tinyint(1)</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">是否学业困难</td></tr>
+            <tr><td class="f">religion</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">宗教信仰</td></tr>
+            <tr><td class="f">dorm_address</td><td class="t">varchar(200)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">住宿地址</td></tr>
+            <tr><td class="f">off_campus_address</td><td class="t">varchar(200)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">校外住宿地址</td></tr>
+            <tr><td class="f">is_financial_difficulty</td><td class="t">tinyint(1)</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">是否经济困难</td></tr>
+            <tr><td class="f">is_psychological_concern</td><td class="t">tinyint(1)</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">是否在心理关注库（新增，migration 0004；由心理关注名单导入置 1）</td></tr>
+            <tr><td class="f">enrollment_status</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">学籍状态（在读 / 休学 / 退学…）</td></tr>
+            <tr><td class="f">photo_url</td><td class="t">varchar(500)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">照片地址</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-question_templates">
+      <h2><span class="idx">表 03</span>question_templates · 题目模板</h2>
+      <div class="tb-head"><span class="tb-name">question_templates</span><span class="tb-owner">system.QuestionTemplate</span></div>
+      <p class="tb-note">题库的真正载体。题干里写占位符（如 <code>{name}</code>），<code>param_field</code> 指向 students 的字段名，组卷时替换成具体学生资料。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">int</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">模板 ID</td></tr>
+            <tr><td class="f">question_type</td><td class="t">varchar(20)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">single / multi / judge / essay</td></tr>
+            <tr><td class="f">stem</td><td class="t">varchar(500)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">题干模板，含 <code>{占位符}</code></td></tr>
+            <tr><td class="f">param_field</td><td class="t">varchar(100)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">参数字段，指向 students 列名或特殊关键字</td></tr>
+            <tr><td class="f">explanation</td><td class="t">varchar(500)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">题目解析</td></tr>
+            <tr><td class="f">is_active</td><td class="t">tinyint(1)</td><td class="c"><span class="tag req">NOT NULL</span> default 1</td><td class="d">是否启用（停用后不再参与组卷）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-exams">
+      <h2><span class="idx">表 04</span>exams · 考试</h2>
+      <div class="tb-head"><span class="tb-name">exams</span><span class="tb-owner">exam.Exam</span></div>
+      <p class="tb-note">一场考试一行。状态机：0 未发布 → 1 进行中 → 2 已结束，3 已关闭为人工干预。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">int</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">考试 ID</td></tr>
+            <tr><td class="f">name</td><td class="t">varchar(100)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">考试名称</td></tr>
+            <tr><td class="f">release_date</td><td class="t">date</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">发布日期</td></tr>
+            <tr><td class="f">start_time</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">考试开始时间（按 UTC 存）</td></tr>
+            <tr><td class="f">duration_minutes</td><td class="t">int</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">考试时长（分钟）</td></tr>
+            <tr><td class="f">status</td><td class="t">smallint</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">0 未发布 / 1 进行中 / 2 已结束 / 3 已关闭</td></tr>
+            <tr><td class="f">question_config</td><td class="t">json</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">组卷配置快照（各题型数量、分值）</td></tr>
+            <tr><td class="f">ai_grade_enabled</td><td class="t">tinyint(1)</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">本场考试是否启用 AI 批改（需全局开关同时打开）</td></tr>
+            <tr><td class="f">created_by_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag nul">NULL</span></td><td class="d">创建人（SET NULL）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-exam_questions">
+      <h2><span class="idx">表 05</span>exam_questions · 考试题目</h2>
+      <div class="tb-head"><span class="tb-name">exam_questions</span><span class="tb-owner">exam.ExamQuestion</span></div>
+      <p class="tb-note"><b>本系统的关键设计：</b>题目不是模板的引用，而是「考生 × 题目」的<b>物化快照</b>。组卷时把学生资料渲染进题干并落库，所以考前可对单个考生改题，且互不影响。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">题目 ID（API 中的 <code>question_id</code>）</td></tr>
+            <tr><td class="f">exam_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → exams.id</span><span class="tag req">CASCADE</span></td><td class="d">所属考试</td></tr>
+            <tr><td class="f">user_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag req">CASCADE</span></td><td class="d">考生</td></tr>
+            <tr><td class="f">student_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → students.id</span><span class="tag nul">SET NULL</span></td><td class="d">题干引用的学生</td></tr>
+            <tr><td class="f">template_id</td><td class="t">int</td><td class="c"><span class="tag fk">FK → question_templates.id</span><span class="tag nul">SET NULL</span></td><td class="d">来源模板（仅追溯用）</td></tr>
+            <tr><td class="f">question_text</td><td class="t">varchar(2000)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">渲染后的完整题干</td></tr>
+            <tr><td class="f">question_type</td><td class="t">varchar(20)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">题型</td></tr>
+            <tr><td class="f">options</td><td class="t">json</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">选项，如 <code>{"A":"…","B":"…"}</code></td></tr>
+            <tr><td class="f">correct_answer</td><td class="t">varchar(500)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">标准答案（essay 时为空或参考答案）</td></tr>
+            <tr><td class="f">score</td><td class="t">int</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">本小题分值</td></tr>
+            <tr><td class="f">sort_order</td><td class="t">int</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">卷面题号</td></tr>
+            <tr><td class="f">student_sort_order</td><td class="t">int</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">学生组内题号（by_student 组卷模式下使用）</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tb-note" style="margin-top:12px;margin-bottom:0;color:var(--ink-3);font-size:12.5px">索引：<code>(exam_id, user_id)</code> 联合索引，覆盖「取某考生某场考试的全部题目」这一最高频查询。</p>
+    </section>
+
+    <section class="card" id="t-exam_papers">
+      <h2><span class="idx">表 06</span>exam_papers · 考生试卷</h2>
+      <div class="tb-head"><span class="tb-name">exam_papers</span><span class="tb-owner">exam.ExamPaper</span></div>
+      <p class="tb-note">每位考生在一场考试中<b>唯一</b>一行，是成绩的落点，也是批改任务的分配单位。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">API 中的 <code>paper_id</code></td></tr>
+            <tr><td class="f">exam_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → exams.id</span><span class="tag req">CASCADE</span></td><td class="d">所属考试</td></tr>
+            <tr><td class="f">user_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag req">CASCADE</span></td><td class="d">考生</td></tr>
+            <tr><td class="f">—</td><td class="t">—</td><td class="c"><span class="tag uk">UNIQUE (exam_id, user_id)</span></td><td class="d">一场考试一人一卷</td></tr>
+            <tr><td class="f">started_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">实际开始答题时间</td></tr>
+            <tr><td class="f">submitted_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">交卷时间</td></tr>
+            <tr><td class="f">status</td><td class="t">smallint</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">0 未开始 / 1 进行中 / 2 已交卷 / 3 异常交卷</td></tr>
+            <tr><td class="f">objective_score</td><td class="t">int</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">客观题得分（交卷即算）</td></tr>
+            <tr><td class="f">subjective_score</td><td class="t">int</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">主观题得分（批改后回填）</td></tr>
+            <tr><td class="f">total_score</td><td class="t">int</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">总分 = 客观 + 主观（冗余列）</td></tr>
+            <tr><td class="f">is_graded</td><td class="t">tinyint(1)</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">主观题是否全部批改完</td></tr>
+            <tr><td class="f">cheat_flag</td><td class="t">tinyint(1)</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">是否触发防作弊（切屏超阈值等）</td></tr>
+            <tr><td class="f">assigned_grader_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag nul">SET NULL</span></td><td class="d">分配的批改员，组卷时随机均分</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-exam_answers">
+      <h2><span class="idx">表 07</span>exam_answers · 作答记录</h2>
+      <div class="tb-head"><span class="tb-name">exam_answers</span><span class="tb-owner">exam.ExamAnswer</span></div>
+      <p class="tb-note">客观题与主观题答案统一存这张表，靠 <code>is_correct</code> 是否为 NULL 区分「未判定」。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">答案 ID</td></tr>
+            <tr><td class="f">question_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → exam_questions.id</span><span class="tag req">CASCADE</span></td><td class="d">对应题目</td></tr>
+            <tr><td class="f">content</td><td class="t">varchar(2000)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">考生作答内容（客观题为选项字母，主观题为文本）</td></tr>
+            <tr><td class="f">is_correct</td><td class="t">tinyint(1)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">是否正确。NULL = 未判定（主观题初始态）</td></tr>
+            <tr><td class="f">score</td><td class="t">int</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">实得分数</td></tr>
+            <tr><td class="f">graded_by_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag nul">SET NULL</span></td><td class="d">批改人（AI 批改时不填）</td></tr>
+            <tr><td class="f">graded_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">批改时间</td></tr>
+            <tr><td class="f">remark</td><td class="t">varchar(500)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">批改备注 / AI 评语</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tb-note" style="margin-top:12px;margin-bottom:0;color:var(--ink-3);font-size:12.5px">索引：<code>question_id</code> 单列索引。注意<b>没有</b> <code>UNIQUE(question_id)</code> 约束 —— 一题一答这个规则只靠应用层保证。</p>
+    </section>
+
+    <section class="card" id="t-cheat_logs">
+      <h2><span class="idx">表 08</span>cheat_logs · 防作弊日志</h2>
+      <div class="tb-head"><span class="tb-name">cheat_logs</span><span class="tb-owner">exam.CheatLog</span></div>
+      <p class="tb-note">前端 <code>AntiCheatEngine</code> 每次检测到切屏、退出全屏、开 DevTools 等行为就上报一行。纯流水，无更新。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">日志 ID</td></tr>
+            <tr><td class="f">exam_id</td><td class="t">int</td><td class="c"><span class="tag fk">FK → exams.id</span><span class="tag nul">SET NULL</span></td><td class="d">相关考试</td></tr>
+            <tr><td class="f">user_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag nul">SET NULL</span></td><td class="d">违规考生</td></tr>
+            <tr><td class="f">action_type</td><td class="t">varchar(50)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">异常类型（切屏 / 退出全屏 / DevTools…）</td></tr>
+            <tr><td class="f">occurred_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">发生时间</td></tr>
+            <tr><td class="f">detail</td><td class="t">varchar(500)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">补充说明</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-grade_publishes">
+      <h2><span class="idx">表 09</span>grade_publishes · 批改发布记录</h2>
+      <div class="tb-head"><span class="tb-name">grade_publishes</span><span class="tb-owner">exam.GradePublish</span></div>
+      <p class="tb-note">控制成绩可见性的开关表。<b>只有某场考试的所有批改员都发布后，辅导员才能看到成绩</b> —— 逻辑不在字段里，在查询侧。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">记录 ID</td></tr>
+            <tr><td class="f">exam_id</td><td class="t">int</td><td class="c"><span class="tag fk">FK → exams.id</span><span class="tag req">CASCADE</span></td><td class="d">考试</td></tr>
+            <tr><td class="f">grader_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag req">CASCADE</span></td><td class="d">批改员</td></tr>
+            <tr><td class="f">—</td><td class="t">—</td><td class="c"><span class="tag uk">UNIQUE (exam_id, grader_id)</span></td><td class="d">一人一场只发布一次</td></tr>
+            <tr><td class="f">published_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">发布时间</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-practice_progresses">
+      <h2><span class="idx">表 10</span>practice_progresses · 练习进度</h2>
+      <div class="tb-head"><span class="tb-name">practice_progresses</span><span class="tb-owner">practice.PracticeProgress</span></div>
+      <p class="tb-note">实现「做对即剔除」：一个辅导员对某个学生某类题答对过，就不再抽这道。三元组唯一。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">进度 ID</td></tr>
+            <tr><td class="f">user_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag req">CASCADE</span></td><td class="d">辅导员</td></tr>
+            <tr><td class="f">student_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → students.id</span><span class="tag req">CASCADE</span></td><td class="d">学生</td></tr>
+            <tr><td class="f">template_id</td><td class="t">int</td><td class="c"><span class="tag fk">FK → question_templates.id</span><span class="tag req">CASCADE</span></td><td class="d">题目模板</td></tr>
+            <tr><td class="f">—</td><td class="t">—</td><td class="c"><span class="tag uk">UNIQUE (user_id, student_id, template_id)</span></td><td class="d">—</td></tr>
+            <tr><td class="f">is_passed</td><td class="t">tinyint(1)</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">是否已答对</td></tr>
+            <tr><td class="f">updated_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">最后更新时间</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-practice_favorites">
+      <h2><span class="idx">表 11</span>practice_favorites · 练习收藏</h2>
+      <div class="tb-head"><span class="tb-name">practice_favorites</span><span class="tb-owner">practice.PracticeFavorite</span></div>
+      <p class="tb-note">收藏时<b>快照</b>整道题（题干、选项、答案），即使模板被改或学生资料变动，收藏夹里的题也不会变。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">收藏 ID</td></tr>
+            <tr><td class="f">user_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag req">CASCADE</span></td><td class="d">辅导员</td></tr>
+            <tr><td class="f">student_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → students.id</span><span class="tag req">CASCADE</span></td><td class="d">学生</td></tr>
+            <tr><td class="f">template_id</td><td class="t">int</td><td class="c"><span class="tag fk">FK → question_templates.id</span><span class="tag req">CASCADE</span></td><td class="d">原模板（仅追溯 + 唯一约束）</td></tr>
+            <tr><td class="f">—</td><td class="t">—</td><td class="c"><span class="tag uk">UNIQUE (user_id, student_id, template_id)</span></td><td class="d">—</td></tr>
+            <tr><td class="f">question_title</td><td class="t">varchar(500)</td><td class="c">default ''</td><td class="d">快照：已替换学生姓名的完整题干</td></tr>
+            <tr><td class="f">question_type</td><td class="t">varchar(20)</td><td class="c">default ''</td><td class="d">快照：题型</td></tr>
+            <tr><td class="f">options</td><td class="t">json</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">快照：选项</td></tr>
+            <tr><td class="f">correct_answer</td><td class="t">varchar(500)</td><td class="c">default ''</td><td class="d">快照：正确答案（essay 为空）</td></tr>
+            <tr><td class="f">created_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">收藏时间</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tb-note" style="margin-top:12px;margin-bottom:0;color:var(--ink-3);font-size:12.5px">索引：<code>(user_id, created_at)</code>，支撑「我的收藏」按时间倒序分页。</p>
+    </section>
+
+    <section class="card" id="t-system_logs">
+      <h2><span class="idx">表 12</span>system_logs · 系统操作日志</h2>
+      <div class="tb-head"><span class="tb-name">system_logs</span><span class="tb-owner">system.SystemLog</span></div>
+      <p class="tb-note">审计追溯用。所有字段可空，设计上容忍「操作人已注销」的历史记录。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">日志 ID</td></tr>
+            <tr><td class="f">operator_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → users.id</span><span class="tag nul">SET NULL</span></td><td class="d">操作人</td></tr>
+            <tr><td class="f">module</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">操作模块</td></tr>
+            <tr><td class="f">action</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">动作（新增 / 修改 / 删除 / 发布…）</td></tr>
+            <tr><td class="f">target</td><td class="t">varchar(200)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">操作对象</td></tr>
+            <tr><td class="f">content</td><td class="t">text</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">日志详情</td></tr>
+            <tr><td class="f">created_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">创建时间</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-import_records">
+      <h2><span class="idx">表 13</span>import_records · 导入记录</h2>
+      <div class="tb-head"><span class="tb-name">import_records</span><span class="tb-owner">system.ImportRecord</span></div>
+      <p class="tb-note">学生 / 成绩 Excel 批量导入的结果台账，用于回看「哪次导入漏了哪些行」。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">自增</span></td><td class="d">记录 ID</td></tr>
+            <tr><td class="f">file_name</td><td class="t">varchar(200)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">导入文件名</td></tr>
+            <tr><td class="f">import_type</td><td class="t">varchar(50)</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">导入类型（学生 / 成绩…）</td></tr>
+            <tr><td class="f">total_rows</td><td class="t">int</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">总行数</td></tr>
+            <tr><td class="f">success_rows</td><td class="t">int</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">成功行数</td></tr>
+            <tr><td class="f">fail_rows</td><td class="t">int</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">失败行数</td></tr>
+            <tr><td class="f">error_detail</td><td class="t">text</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">错误详情</td></tr>
+            <tr><td class="f">created_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">导入时间</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-ai_grade_config">
+      <h2><span class="idx">表 14</span>ai_grade_config · AI 批改配置</h2>
+      <div class="tb-head"><span class="tb-name">ai_grade_config</span><span class="tb-owner">correct.AIGradeConfig</span></div>
+      <p class="tb-note">全局单行配置表 —— 系统只维护一条记录，通过 GET/PUT 接口读写。兼容任何 OpenAI 协议的大模型服务。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">隐式自增</span></td><td class="d">模型未显式声明，由 Django 自动添加</td></tr>
+            <tr><td class="f">provider_name</td><td class="t">varchar(50)</td><td class="c">default ''</td><td class="d">供应商名称（OpenAI / DeepSeek / 千问…）</td></tr>
+            <tr><td class="f">api_url</td><td class="t">varchar(500)</td><td class="c">default ''</td><td class="d">API 端点地址</td></tr>
+            <tr><td class="f">api_key</td><td class="t">varchar(500)</td><td class="c">default ''</td><td class="d"><b>API 密钥明文存库</b></td></tr>
+            <tr><td class="f">model_name</td><td class="t">varchar(100)</td><td class="c">default ''</td><td class="d">模型名（gpt-4o / deepseek-chat…）</td></tr>
+            <tr><td class="f">temperature</td><td class="t">double</td><td class="c"><span class="tag req">NOT NULL</span> default 0.1</td><td class="d">温度，默认 0.1 保证评分一致性</td></tr>
+            <tr><td class="f">max_tokens</td><td class="t">int</td><td class="c"><span class="tag req">NOT NULL</span> default 2000</td><td class="d">最大输出 token</td></tr>
+            <tr><td class="f">system_prompt</td><td class="t">text</td><td class="c">default ''</td><td class="d">自定义系统提示词</td></tr>
+            <tr><td class="f">is_active</td><td class="t">tinyint(1)</td><td class="c"><span class="tag req">NOT NULL</span> default 0</td><td class="d">全局启用开关（关闭后所有考试都不生效）</td></tr>
+            <tr><td class="f">created_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">创建时间</td></tr>
+            <tr><td class="f">updated_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">更新时间</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" id="t-ai_grade_log">
+      <h2><span class="idx">表 15</span>ai_grade_log · AI 批改日志</h2>
+      <div class="tb-head"><span class="tb-name">ai_grade_log</span><span class="tb-owner">correct.AIGradeLog</span></div>
+      <p class="tb-note">每次调用大模型都落一行，存全量 prompt 和原始响应 —— 排错利器，也是<b>表体积增长最快</b>的一张表。</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>字段</th><th>类型</th><th>约束</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td class="f">id</td><td class="t">bigint</td><td class="c"><span class="tag pk">PK</span><span class="tag req">隐式自增</span></td><td class="d">模型未显式声明</td></tr>
+            <tr><td class="f">answer_id</td><td class="t">bigint</td><td class="c"><span class="tag fk">FK → exam_answers.id</span><span class="tag req">CASCADE</span></td><td class="d">被批改的答案</td></tr>
+            <tr><td class="f">model_name</td><td class="t">varchar(100)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">本次实际使用的模型</td></tr>
+            <tr><td class="f">prompt_sent</td><td class="t">text</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">发送给模型的完整 prompt</td></tr>
+            <tr><td class="f">response_raw</td><td class="t">text</td><td class="c">default ''</td><td class="d">模型原始返回</td></tr>
+            <tr><td class="f">score_returned</td><td class="t">int</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">AI 给的分数</td></tr>
+            <tr><td class="f">remark_returned</td><td class="t">varchar(500)</td><td class="c">default ''</td><td class="d">AI 给的评语</td></tr>
+            <tr><td class="f">latency_ms</td><td class="t">int</td><td class="c"><span class="tag nul">NULL</span></td><td class="d">调用耗时（毫秒）</td></tr>
+            <tr><td class="f">status</td><td class="t">varchar(20)</td><td class="c"><span class="tag req">NOT NULL</span></td><td class="d">success / failed</td></tr>
+            <tr><td class="f">error_msg</td><td class="t">text</td><td class="c">default ''</td><td class="d">失败原因</td></tr>
+            <tr><td class="f">created_at</td><td class="t">datetime(6)</td><td class="c"><span class="tag req">NOT NULL</span> 自动</td><td class="d">创建时间</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 设计要点 -->
+    <section class="card" id="design">
+      <h2><span class="idx">附</span>设计要点与需要留意的风险</h2>
+      <p class="sub">读代码时顺手记下的几处，供你后续改造参考。</p>
+      <ul class="notes">
+        <li><b>题目物化是这套系统的核心权衡。</b>优点：每人题干不同、考前能单独改题、考试期间不再依赖学生资料快照，避免「学生资料改了题干跟着变」。代价：<code>exam_questions</code> 行数 = 考生数 × 题数，1000 人 × 20 题就是 2 万行/场，量大时要关注组卷写入耗时。</li>
+        <li><b>明文密码。</b><code>users.password</code> 直接存明文（<code>set_password</code> 不做哈希），<code>ai_grade_config.api_key</code> 同理。上线前建议至少改成哈希 + 环境变量注入。</li>
+        <li><b>冗余字段有一致性风险。</b><code>students</code> 里同时存了 <code>advisor_id</code> 和 <code>advisor_name</code> / <code>advisor_phone</code> / <code>advisor_username</code>。导 Excel 时很方便，但辅导员改名或换号后需要显式同步，代码里没看到触发机制。</li>
+        <li><b><code>total_score</code> 是冗余列。</b>等于 <code>objective_score + subjective_score</code>，好处是列表页不用实时加总，坏处是两处更新漏一处就错账。同理 <code>exam_papers.is_graded</code> 也是可推导状态。</li>
+        <li><b>缺少唯一约束的地方。</b><code>exam_answers</code> 没有 <code>UNIQUE(question_id)</code>，一题一答靠应用层保证；<code>question_templates</code> 的 <code>stem</code> 也没做去重。数据异常时较难靠库约束拦住。</li>
+        <li><b>大量字段可空。</b><code>students</code> 除 id / name 外几乎全可空，<code>system_logs</code> 全字段可空。好处是 Excel 导入宽容度高，坏处是会积累半残数据，出题时占位符替换可能拿到 NULL。</li>
+        <li><b>Redis 不在 MySQL 里。</b>考试倒计时、答题暂存、切屏计数都放 Redis，MySQL 只在交卷时落库。所以<b>导库备份不等于完整恢复</b>——考试进行中重启 Redis 会丢未交卷的草稿答案。</li>
+        <li><b>索引覆盖偏薄。</b>目前只有 11 个索引 / 唯一约束。按时间范围查 <code>exams.start_time</code>、按考试统计 <code>exam_papers.exam_id</code>、日志表的 <code>created_at</code> 都没有索引，数据涨起来后统计看板会慢。</li>
+      </ul>
+    </section>
+
+    <p style="text-align:center;color:var(--ink-3);font-size:12px;margin:26px 0 0">依据 <code>counselor_exam_system</code> main 分支 · 提交 3428c04 · 由代码模型自动整理</p>
+
+  </main>
+</div>
+</body>
+</html>

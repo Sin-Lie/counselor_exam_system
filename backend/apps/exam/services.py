@@ -93,8 +93,16 @@ STUDENT_FIELD_LABELS = {
     'dorm_address': '住宿地址',
     'off_campus_address': '校外住宿地址',
     'is_financial_difficulty': '是否经济困难',
+    'is_psychological_concern': '是否在心理关注库',
     'enrollment_status': '学籍状态',
 }
+
+# 布尔类型字段（出题时按"是/否"语义处理，区别于普通文本字段）
+BOOLEAN_FIELD_NAMES = (
+    'is_academic_difficulty',
+    'is_financial_difficulty',
+    'is_psychological_concern',
+)
 
 # 防作弊阈值配置
 MAX_CHEAT_COUNT = 3        # 切屏累计超过3次强制交卷
@@ -354,6 +362,7 @@ FIELD_OPTION_TEMPLATES = {
     # 布尔字段：无 {value} 占位，固定句式
     'is_financial_difficulty': '{name}是经济困难学生',
     'is_academic_difficulty': '{name}是学业困难学生',
+    'is_psychological_concern': '{name}在心理关注库中',
 }
 
 # 布尔字段在 student 表中的"真"值表示（用于 _parse_bool 兼容旧数据）
@@ -364,6 +373,7 @@ BOOLEAN_FALSE_VALUES = ('否', '0', 'false', 'no')
 BOOLEAN_FALSE_OPTION_TEMPLATES = {
     'is_financial_difficulty': '{name}不是经济困难学生',
     'is_academic_difficulty': '{name}不是学业困难学生',
+    'is_psychological_concern': '{name}不在心理关注库中',
 }
 
 
@@ -398,7 +408,7 @@ def _render_multi_option_text(student, field_name, expected_value):
     """根据字段和值生成多选题选项文本。"""
     student_name = student.name or '该生'
 
-    if field_name in ('is_financial_difficulty', 'is_academic_difficulty'):
+    if field_name in BOOLEAN_FIELD_NAMES:
         expected_bool = _parse_expected_bool(expected_value)
         template_str = (
             FIELD_OPTION_TEMPLATES.get(field_name)
@@ -419,7 +429,7 @@ def _render_multi_option_text(student, field_name, expected_value):
 
 def _is_multi_option_match(student, field_name, expected_value):
     """判断一个多选选项是否符合学生真实信息。"""
-    if field_name in ('is_financial_difficulty', 'is_academic_difficulty'):
+    if field_name in BOOLEAN_FIELD_NAMES:
         return _parse_bool(getattr(student, field_name, None)) == _parse_expected_bool(expected_value)
 
     actual_value = _get_student_field_value(student, field_name)
@@ -433,7 +443,7 @@ def _parse_multi_entry(entry, student):
         return field_name.strip(), expected_value.strip()
 
     field_name = entry.strip()
-    if field_name in ('is_financial_difficulty', 'is_academic_difficulty'):
+    if field_name in BOOLEAN_FIELD_NAMES:
         return field_name, '是'
 
     expected_value = _get_student_field_value(student, field_name)
@@ -450,7 +460,7 @@ def _build_true_multi_option_text(student, entries):
         if not field_name:
             continue
 
-        if field_name in ('is_financial_difficulty', 'is_academic_difficulty'):
+        if field_name in BOOLEAN_FIELD_NAMES:
             expected_value = '是' if _parse_bool(getattr(student, field_name, None)) else '否'
             return _render_multi_option_text(student, field_name, expected_value)
 
@@ -659,7 +669,7 @@ def _generate_dynamic_options(template, student, all_students):
         return _generate_special_multi_options(template, student, all_students, param_field)
 
     # 布尔字段 → 模式二 judge
-    if param_field in ('is_financial_difficulty', 'is_academic_difficulty'):
+    if param_field in BOOLEAN_FIELD_NAMES:
         return _generate_judge_options(student, param_field)
 
     # 文本字段 → 模式一 single
@@ -1458,7 +1468,7 @@ def _build_essay_reference_answer(question):
     result = {}
     for field, label in STUDENT_FIELD_LABELS.items():
         value = getattr(student, field, None)
-        if field in ('is_academic_difficulty', 'is_financial_difficulty'):
+        if field in BOOLEAN_FIELD_NAMES:
             value = '是' if value else '否'
         elif value is None:
             value = ''
@@ -1800,7 +1810,7 @@ def export_exam_students(exam_id):
         '辅导员姓名', '辅导员电话', '辅导员工号',
         '民族', '籍贯', '生源地', '家庭所在地', '户籍所在地',
         '是否学业困难', '宗教信仰', '住宿地址', '校外住宿地址',
-        '是否经济困难', '学籍状态', '照片地址',
+        '是否经济困难', '是否心理关注库', '学籍状态', '照片地址',
     ]
 
     rows = []
@@ -1814,6 +1824,7 @@ def export_exam_students(exam_id):
             '是' if s.is_academic_difficulty else '否',
             s.religion or '', s.dorm_address or '', s.off_campus_address or '',
             '是' if s.is_financial_difficulty else '否',
+            '是' if s.is_psychological_concern else '否',
             s.enrollment_status or '', s.photo_url or '',
         ])
 

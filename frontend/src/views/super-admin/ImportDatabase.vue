@@ -3,7 +3,7 @@
     <div class="page-header">
       <div class="header-left">
         <h1>数据导入</h1>
-        <p>导入辅导员或学生信息到系统</p>
+        <p>导入辅导员、学生信息，或标记心理关注名单</p>
       </div>
       <div class="header-right">
         <el-button @click="handleBack" class="back-button">
@@ -26,14 +26,15 @@
           <el-radio-group v-model="importType">
             <el-radio label="users">导入辅导员</el-radio>
             <el-radio label="students">导入学生信息</el-radio>
+            <el-radio label="psych">导入心理关注名单</el-radio>
           </el-radio-group>
         </div>
 
         <!-- 导入说明 -->
         <div class="import-tips">
           <el-alert
-            :title="importType === 'users' ? '辅导员导入说明' : '学生信息导入说明'"
-            :description="importType === 'users' ? counselorTips : studentTips"
+            :title="tipTitle"
+            :description="tipContent"
             type="info"
             :closable="false"
             show-icon
@@ -109,7 +110,7 @@
           <el-table-column prop="time" label="导入时间" />
           <el-table-column prop="type" label="导入类型">
             <template #default="scope">
-              <span>{{ scope.row.type === 'users' ? '辅导员' : '学生信息' }}</span>
+              <span>{{ TYPE_LABELS[scope.row.type] || scope.row.type }}</span>
             </template>
           </el-table-column>
           <el-table-column prop="success_num" label="成功条数" />
@@ -142,7 +143,7 @@ import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, UploadFilled, Document, Check, Close } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { importCounselors, importStudents } from '@/api/system'
+import { importCounselors, importStudents, importPsychologicalConcerns } from '@/api/system'
 
 const router = useRouter()
 const importType = ref('users')
@@ -185,6 +186,7 @@ const studentTips = 'Excel文件通过表头名称匹配列位置，不依赖固
   '• 校外住宿地址 / 校外地址 / off_campus_address\n' +
   '• 是否经济困难 / 经济困难 / is_financial_difficulty（填"是"/"1"表示是）\n' +
   '• 是否学业困难 / 学业困难 / is_academic_difficulty（填"是"/"1"表示是）\n' +
+  '• 是否在心理关注库 / 心理关注库 / 心理关注 / is_psychological_concern（填"是"/"1"表示是）\n' +
   '• 宗教信仰 / religion\n' +
   '• 学籍状态 / enrollment_status\n' +
   '• 照片 / 照片路径 / photo_url / photo（留空默认使用学号）\n' +
@@ -193,12 +195,41 @@ const studentTips = 'Excel文件通过表头名称匹配列位置，不依赖固
   '2. 有辅导员电话 → 用姓名+电话组合匹配（解决重名）\n' +
   '3. 仅姓名 → 按姓名模糊匹配'
 
+// 心理关注名单导入说明
+const psychTips = '用途：只把名单中出现的学生标记为「在心理关注库」（is_psychological_concern = 1）。\n' +
+  '不会新增学生，也不会改动任何其他字段。\n' +
+  '\n【表格结构】\n' +
+  '• 支持一个工作簿内多张工作表（如「密切关注 / 重点关注 / 日常关注」），全部合并处理\n' +
+  '• 表头需含：学号 / 学生学号 / 学生编号 / student_id / id，以及 姓名 / 学生姓名 / name\n' +
+  '• 表头行不要求在第 1 行，系统会在前 10 行内自动识别；表头下的空行会自动跳过\n' +
+  '• 其余列（序号、学院、年级、班级、辅导员等）一律忽略，不写入系统\n' +
+  '\n【说明】\n' +
+  '• 优先按学号精确匹配；无学号时按姓名匹配，重名会判为失败\n' +
+  '• 学号在学生表中不存在、或该行未匹配到学生，会计入失败并给出工作表+行号\n' +
+  '• 同一学生出现在多张工作表时只计一次\n' +
+  '• 重复导入是安全的：已标记的学生再次导入不会报错\n' +
+  '• 文件不能设置打开密码，加密文件请另存为不加密的 .xlsx 再上传'
+
 // 导入历史（模拟数据）
 const importHistory = ref([
   { time: '2026-04-29 10:30', type: 'users', success_num: 48, fail_num: 2, status: '成功' },
   { time: '2026-04-28 14:20', type: 'students', success_num: 196, fail_num: 4, status: '成功' },
   { time: '2026-04-25 09:15', type: 'users', success_num: 10, fail_num: 0, status: '成功' }
 ])
+
+const TYPE_LABELS = { users: '辅导员', students: '学生信息', psych: '心理关注名单' }
+
+const tipTitle = computed(() => {
+  if (importType.value === 'users') return '辅导员导入说明'
+  if (importType.value === 'psych') return '心理关注名单导入说明'
+  return '学生信息导入说明'
+})
+
+const tipContent = computed(() => {
+  if (importType.value === 'users') return counselorTips
+  if (importType.value === 'psych') return psychTips
+  return studentTips
+})
 
 function handleBack() {
   router.push('/super-admin/home')
@@ -223,6 +254,13 @@ function handlePreview() {
       { '工号': 'T202401', '姓名': '张三', '密码': '******', '角色': '辅导员', '联系电话': '13800000001' },
       { '工号': 'T202402', '姓名': '李四', '密码': '******', '角色': '辅导员', '联系电话': '13800000002' },
       { '工号': 'admin01', '姓名': '管理员', '密码': '******', '角色': '批改员', '联系电话': '13800000003' }
+    ]
+  } else if (importType.value === 'psych') {
+    previewColumns.value = ['学号', '姓名', '处理后']
+    previewData.value = [
+      { '学号': '2021001', '姓名': '王五', '处理后': '在心理关注库 → 1' },
+      { '学号': '2021002', '姓名': '赵六', '处理后': '在心理关注库 → 1' },
+      { '学号': '2021003', '姓名': '钱七', '处理后': '在心理关注库 → 1' }
     ]
   } else {
     previewColumns.value = ['学号', '姓名', '辅导员姓名', '辅导员工号', '辅导员电话', '性别', '年级', '学院', '班级', '专业']
@@ -252,6 +290,8 @@ async function handleImport() {
     let response
     if (importType.value === 'users') {
       response = await importCounselors(formData)
+    } else if (importType.value === 'psych') {
+      response = await importPsychologicalConcerns(formData)
     } else {
       response = await importStudents(formData)
     }
@@ -260,7 +300,8 @@ async function handleImport() {
     if (response.code === 200) {
       // response 已经被拦截器扁平化了，直接使用
       importResult.value = response
-      ElMessage.success(`${response.msg}，成功导入 ${response.success_num} 条数据`)
+      const verb = importType.value === 'psych' ? '标记' : '导入'
+      ElMessage.success(`${response.msg}，成功${verb} ${response.success_num} 条数据`)
       
       // 添加到历史记录
       importHistory.value.unshift({

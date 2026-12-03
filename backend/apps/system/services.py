@@ -198,6 +198,8 @@ def import_students(excel_file, operator_id):
         'off_campus_address': ['校外住址', '校外住宿地址', '校外地址', 'off_campus_address'],
         'is_financial_difficulty': ['是否经济困难', '经济困难', 'is_financial_difficulty'],
         'is_academic_difficulty': ['是否学业困难', '学业困难', 'is_academic_difficulty'],
+        'is_psychological_concern': ['是否在心理关注库', '是否心理关注库', '心理关注库', '心理关注',
+                                    'is_psychological_concern'],
         'religion': ['宗教信仰', 'religion'],
         'enrollment_status': ['学籍状态', 'enrollment_status'],
         'photo_url': ['照片', '照片路径', 'photo_url', 'photo'],
@@ -236,6 +238,7 @@ def import_students(excel_file, operator_id):
             outaddr = safe_cell_str(row, col_map.get('off_campus_address', -1))
             isfinancial = safe_cell_str(row, col_map.get('is_financial_difficulty', -1))
             isstudy = safe_cell_str(row, col_map.get('is_academic_difficulty', -1))
+            ispsych = safe_cell_str(row, col_map.get('is_psychological_concern', -1))
             religion = safe_cell_str(row, col_map.get('religion', -1))
             enrollment_status = safe_cell_str(row, col_map.get('enrollment_status', -1))
             photo_path = safe_cell_str(row, col_map.get('photo_url', -1))
@@ -299,6 +302,7 @@ def import_students(excel_file, operator_id):
                 'off_campus_address': outaddr,
                 'is_financial_difficulty': isfinancial,
                 'is_academic_difficulty': isstudy,
+                'is_psychological_concern': ispsych,
                 'religion': religion,
                 'enrollment_status': enrollment_status,
                 'photo_url': photo_path,
@@ -306,7 +310,8 @@ def import_students(excel_file, operator_id):
             for field, value in field_map.items():
                 if value:
                     # 布尔字段转换："是" 或 "1" → True
-                    if field in ('is_financial_difficulty', 'is_academic_difficulty'):
+                    if field in ('is_financial_difficulty', 'is_academic_difficulty',
+                                 'is_psychological_concern'):
                         if value in ('是', '1', 'True', 'true', 'TRUE'):
                             defaults[field] = True
                         else:
@@ -333,6 +338,211 @@ def import_students(excel_file, operator_id):
         error_detail=json.dumps(fail_reasons[:100], ensure_ascii=False),
     )
     _write_log(operator_id, '学生管理', '批量导入', '学生信息', f'成功{success_num}条，失败{fail_num}条')
+    return True, {
+        'success_num': success_num,
+        'fail_num': fail_num,
+        'fail_reason': fail_reasons,
+    }
+
+
+# ============================================================
+# 7.2a 导入心理关注名单（仅置 is_psychological_concern = 1）
+# ============================================================
+
+# 名单表格中用于定位学生的列名候选（学号优先，姓名兜底）
+PSYCH_CONCERN_ID_ALIASES = ['学号', '学生学号', '学生编号', 'student_id', 'id', '学生id']
+PSYCH_CONCERN_NAME_ALIASES = ['姓名', '学生姓名', 'name']
+
+# 表头自动定位的最大扫描行数（容忍名单顶部存在标题行、统计行）
+_HEADER_SCAN_ROWS = 10
+# 单表最大读取行数（防止部分 Excel 伪造 max_row=1048576 导致空扫百万行）
+_MAX_DATA_ROWS = 50000
+# 连续空行超过该数量即认为数据已结束
+_EMPTY_ROW_BREAK = 100
+
+
+def _load_concern_sheets(excel_file):
+    """
+    读取心理关注名单，返回 [(工作表名, 列映射, [(行号, 行数据), ...]), ...]。
+
+    名单实际形态：工作簿常按关注等级拆成多张工作表（密切关注 / 重点关注 / 日常关注），
+    每张表结构一致（序号 | 学院 | 姓名 | 学号 | 年级 | 班级 | 辅导员），表头可能不在第 1 行，
+    且表头下常有一行空行。因此逐表处理：
+      - 在前 _HEADER_SCAN_ROWS 行内定位表头
+      - 读取时限制行数上限，并在连续空行达到阈值时提前结束
+    只返回成功识别出「学号 / 姓名」列的工作表；一张都识别不到时返回 []。
+    """
+    import openpyxl
+
+    from utils.excel import build_column_map
+
+    aliases = PSYCH_CONCERN_ID_ALIASES + PSYCH_CONCERN_NAME_ALIASES
+    alias_set = {a.strip().lower().replace('（', '(').replace('）', ')') for a in aliases}
+
+    def _normalize_cell(value):
+        return str(value).strip() if value is not None else ''
+
+    wb = openpyxl.load_workbook(excel_file, data_only=True, read_only=True)
+    try:
+        blocks = []
+        for ws in wb.worksheets:
+            header_row = None
+            headers = []
+            for row_idx, row in enumerate(
+                ws.iter_rows(min_row=1, max_row=_HEADER_SCAN_ROWS, values_only=True), start=1
+            ):
+                cells = [_normalize_cell(v) for v in row]
+                normalized = {c.lower().replace('（', '(').replace('）', ')') for c in cells if c}
+                if alias_set & normalized:
+                    header_row = row_idx
+                    headers = cells
+                    break
+
+            if header_row is None:
+                continue
+
+            col_map = build_column_map(headers, {
+                'student_id': PSYCH_CONCERN_ID_ALIASES,
+                'student_name': PSYCH_CONCERN_NAME_ALIASES,
+            })
+            if 'student_id' not in col_map and 'student_name' not in col_map:
+                continue
+
+            rows = []
+            empty_run = 0
+            max_row = header_row + _MAX_DATA_ROWS
+            for row_idx, row in enumerate(
+                ws.iter_rows(min_row=header_row + 1, max_row=max_row, values_only=True),
+                start=header_row + 1,
+            ):
+                if all(_normalize_cell(v) == '' for v in row):
+                    empty_run += 1
+                    if empty_run >= _EMPTY_ROW_BREAK:
+                        break
+                    continue
+                empty_run = 0
+                rows.append((row_idx, row))
+
+            blocks.append((ws.title, col_map, rows))
+        return blocks
+    finally:
+        wb.close()
+
+
+def _normalize_student_id(raw):
+    """把 Excel 中的学号规整为 int（兼容 2021001.0 这类浮点写法），无法转换返回 None"""
+    text = str(raw).strip()
+    if not text:
+        return None
+    if text.endswith('.0'):
+        text = text[:-2]
+    try:
+        return int(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def import_psychological_concerns(excel_file, operator_id):
+    """
+    导入「心理关注名单」Excel。
+
+    只做一件事：把名单中出现的学生 is_psychological_concern 置为 1。
+    - 不新增学生（名单里的学号在学生表中不存在时记为失败）
+    - 不改动任何其他字段（使用 queryset.update，只写这一列）
+    - 空行自动跳过，不计入失败
+    - 名单若拆成多张工作表（密切关注 / 重点关注 / 日常关注），全部合并处理
+
+    匹配规则：优先按「学号」精确匹配；无学号列时按「姓名」匹配，
+    姓名命中多条则判定为无法确定并记为失败。
+    返回 (success, data_or_error)
+    """
+    from utils.excel import safe_cell_str
+
+    # 加密的 .xlsx 与旧版 .xls 都是 OLE 复合文档（D0 CF 11 E0），openpyxl 无法解析
+    try:
+        head = excel_file.read(8)
+        excel_file.seek(0)
+    except Exception:
+        head = b''
+    if head[:4] == b'\xd0\xcf\x11\xe0':
+        return False, (400, "该文件为加密的 .xlsx 或旧版 .xls 格式，系统无法直接解析。"
+                            "请用 Excel / WPS 打开后「另存为」不加密的 .xlsx 再上传。")
+
+    try:
+        blocks = _load_concern_sheets(excel_file)
+    except Exception as e:
+        return False, (500, f"Excel 文件读取失败：{str(e)}")
+
+    if not blocks:
+        return False, (500, "未能在任何一张工作表中找到「学号」或「姓名」列，请检查表格表头")
+
+    matched_ids = set()
+    fail_reasons = []
+    total_rows = 0
+
+    for sheet_title, col_map, rows in blocks:
+        id_idx = col_map.get('student_id', -1)
+        name_idx = col_map.get('student_name', -1)
+
+        for row_no, row in rows:
+            sid_raw = safe_cell_str(row, id_idx)
+            sname = safe_cell_str(row, name_idx)
+            if not sid_raw and not sname:
+                continue  # 空行
+            total_rows += 1
+            where = f'[{sheet_title}] 第 {row_no} 行'
+
+            student = None
+            sid_val = _normalize_student_id(sid_raw)
+            if sid_val is not None:
+                student = Student.objects.filter(id=sid_val).first()
+                if student is None:
+                    fail_reasons.append({'row': row_no, 'msg': f'{where}：学号 {sid_val} 在学生表中不存在'})
+                    continue
+            elif sname:
+                same_name = Student.objects.filter(name=sname)
+                name_count = same_name.count()
+                if name_count == 0:
+                    fail_reasons.append({'row': row_no, 'msg': f'{where}：姓名「{sname}」未匹配到学生'})
+                    continue
+                if name_count > 1:
+                    fail_reasons.append({
+                        'row': row_no,
+                        'msg': f'{where}：姓名「{sname}」对应 {name_count} 名学生，请补充学号',
+                    })
+                    continue
+                student = same_name.first()
+            else:
+                fail_reasons.append({'row': row_no, 'msg': f'{where}：学号「{sid_raw}」格式错误'})
+                continue
+
+            if student.id in matched_ids:
+                fail_reasons.append({
+                    'row': row_no,
+                    'msg': f'{where}：学号 {student.id} 在名单中重复出现，已跳过',
+                })
+                continue
+            matched_ids.add(student.id)
+
+    # 只写 is_psychological_concern 一列，其余字段一律不动
+    if matched_ids:
+        Student.objects.filter(id__in=matched_ids).update(is_psychological_concern=True)
+
+    success_num = len(matched_ids)
+    fail_num = len(fail_reasons)
+
+    ImportRecord.objects.create(
+        file_name=getattr(excel_file, 'name', '') or '',
+        import_type='psychological_concern',
+        total_rows=total_rows,
+        success_rows=success_num,
+        fail_rows=fail_num,
+        error_detail=json.dumps(fail_reasons[:100], ensure_ascii=False),
+    )
+    _write_log(
+        operator_id, '学生管理', '导入心理关注名单', '学生信息',
+        f'置为心理关注 {success_num} 人，未匹配 {fail_num} 条',
+    )
     return True, {
         'success_num': success_num,
         'fail_num': fail_num,
@@ -870,6 +1080,8 @@ def _generate_by_student(exam):
     """
     按学生出题（新增模式）
     每个辅导员随机选 N 个学生，每个学生一套完整题目（所有题型各若干题）
+    抽取规则：一半来自「心理关注库」（is_psychological_concern=True），一半来自其余学生；
+    某一类人数不足时由另一类补齐。
     同一学生的所有题目都关联该学生，student_sort_order 学生组内递增
     总分 = 每道题分数相加，不强制=100
     """
@@ -897,33 +1109,27 @@ def _generate_by_student(exam):
         actual_count = student_count if student_count > 0 else len(all_students)
         actual_count = min(actual_count, len(all_students))
 
-        difficulty_students = [
-            s for s in all_students
-            if s.is_academic_difficulty or s.is_financial_difficulty
-        ]
-        normal_students = [
-            s for s in all_students
-            if not s.is_academic_difficulty and not s.is_financial_difficulty
-        ]
+        # 抽取比例：一半来自「心理关注库」，一半来自其余学生
+        concern_students = [s for s in all_students if s.is_psychological_concern]
+        other_students = [s for s in all_students if not s.is_psychological_concern]
 
-        difficulty_count = min(
-            int(actual_count * 0.5),  ###########################
-            len(difficulty_students),
-        )
-        normal_count = min(
-            actual_count - difficulty_count,
-            len(normal_students),
-        )
-        if difficulty_count + normal_count < actual_count:
-            shortage = actual_count - difficulty_count - normal_count
-            if len(difficulty_students) > difficulty_count:
-                difficulty_count = min(difficulty_count + shortage, len(difficulty_students))
-            elif len(normal_students) > normal_count:
-                normal_count = min(normal_count + shortage, len(normal_students))
+        concern_count = min(int(actual_count * 0.5), len(concern_students))
+        other_count = min(actual_count - concern_count, len(other_students))
+        # 某一类人数不足时，由另一类补齐，保证抽满 actual_count（学生总数够的前提下）
+        if concern_count + other_count < actual_count:
+            shortage = actual_count - concern_count - other_count
+            if len(concern_students) > concern_count:
+                concern_count = min(concern_count + shortage, len(concern_students))
+            elif len(other_students) > other_count:
+                other_count = min(other_count + shortage, len(other_students))
 
-        selected_from_difficulty = random.sample(difficulty_students, difficulty_count) if difficulty_count > 0 else []
-        selected_from_normal = random.sample(normal_students, normal_count) if normal_count > 0 else []
-        selected_students = selected_from_difficulty + selected_from_normal
+        selected_from_concern = (
+            random.sample(concern_students, concern_count) if concern_count > 0 else []
+        )
+        selected_from_other = (
+            random.sample(other_students, other_count) if other_count > 0 else []
+        )
+        selected_students = selected_from_concern + selected_from_other
         random.shuffle(selected_students)
 
         sort_order = 0

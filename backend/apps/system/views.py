@@ -7,6 +7,7 @@ from utils.permissions import IsSuperAdmin, IsAdminOrSuperAdmin
 from .services import (
     import_users,
     import_students,
+    import_psychological_concerns,
     get_user_list,
     set_user_status,
     reset_user_password,
@@ -107,6 +108,23 @@ class ImportStudentsView(APIView):
             return ApiResponseError(code=400, msg="请上传 Excel 文件")
         try:
             success, result = import_students(file, request.user.id)
+        except Exception as e:
+            return ApiResponseServerError(msg=f"导入失败：{str(e)}")
+        if not success:
+            return ApiResponseError(code=result[0], msg=result[1])
+        return ApiResponseSuccess(data=result, msg='导入完成')
+
+
+class ImportPsychologicalConcernsView(APIView):
+    """导入心理关注名单 Excel（仅把名单内学生 is_psychological_concern 置 1）"""
+    permission_classes = [IsSuperAdmin]
+
+    def post(self, request):
+        file = request.FILES.get('file')
+        if not file:
+            return ApiResponseError(code=400, msg="请上传 Excel 文件")
+        try:
+            success, result = import_psychological_concerns(file, request.user.id)
         except Exception as e:
             return ApiResponseServerError(msg=f"导入失败：{str(e)}")
         if not success:
