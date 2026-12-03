@@ -557,4 +557,134 @@ defineExpose({ reset })
   padding-top: 16px; /* 顶部内边距16px */
   border-top: 1px solid #eee; /* 顶部边框 */
 }
+
+/* 与档案室设计系统对齐，保留原有答题状态逻辑。 */
+.practice-card {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.card-header,
+.card-footer,
+.card-actions {
+  border-color: var(--line);
+}
+
+.question-content {
+  margin-bottom: 22px;
+}
+
+.question-number {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.question-text {
+  color: var(--ink-950);
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.85;
+}
+
+.question-score {
+  color: var(--ink-600);
+  font-size: 12px;
+}
+
+.option-item {
+  padding: 14px 16px;
+  background: var(--surface);
+  border-color: var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.option-item:hover {
+  background: #fdf9f5;
+  border-color: #bc9d90;
+}
+
+.option-item.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.option-item.correct,
+.option-item.selected.correct {
+  background: var(--jade-soft);
+  border-color: var(--jade);
+}
+
+.option-item.incorrect,
+.option-item.selected.incorrect {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+}
+
+.option-key {
+  color: var(--ink-800);
+  font-family: var(--font-display);
+}
+
+.option-text {
+  color: var(--ink-800);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.correct-icon {
+  color: var(--jade);
+}
+
+.incorrect-icon {
+  color: var(--danger);
+}
+
+.answer-tip {
+  background: var(--jade-soft);
+  border: 1px solid #cfe2da;
+}
+
+.tip-label {
+  color: var(--jade);
+}
+
+.tip-content,
+.explanation-text {
+  color: var(--ink-700);
+}
+
+.explanation-label {
+  color: var(--amber);
+}
+
+.card-actions {
+  gap: 10px;
+}
+
+.card-actions .el-button {
+  min-width: 112px;
+}
+
+@media (max-width: 560px) {
+  .question-text {
+    font-size: 17px;
+  }
+
+  .options-list.judge {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card-actions {
+    justify-content: stretch;
+  }
+
+  .card-actions .el-button {
+    flex: 1;
+  }
+}
 </style>

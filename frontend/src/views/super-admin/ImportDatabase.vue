@@ -184,9 +184,7 @@ const psychTips = '用途：只把名单中出现的学生标记为「在心理�
   '• 重复导入是安全的：已标记的学生再次导入不会报错\n' +
   '• 文件不能设置打开密码，加密文件请另存为不加密的 .xlsx 再上传'
 
-// 导入历史仅保留当前会话中真实发生的结果，不预置模拟记录。
-const importHistory = ref([])
-const TYPE_LABELS = { users: '辅导员', students: '学生信息', psych: '心理关注名单' }
+// 导入结果仅在当前会话展示，不预置模拟历史。
 
 
 const tipTitle = computed(() => {
@@ -272,15 +270,6 @@ async function handleImport() {
       importResult.value = response
       const verb = importType.value === 'psych' ? '标记' : '导入'
       ElMessage.success(`${response.msg}，成功${verb} ${response.success_num} 条数据`)
-      
-      // 添加到历史记录
-      importHistory.value.unshift({
-        time: new Date().toLocaleString('zh-CN'),
-        type: importType.value,
-        success_num: response.success_num,
-        fail_num: response.fail_num,
-        status: response.fail_num === 0 ? '成功' : '部分成功'
-      })
 
       // 清空选择
       selectedFile.value = null
