@@ -30,26 +30,26 @@ defineProps({
 
 .page-header__eyebrow {
   margin-bottom: 6px;
-  color: var(--accent);
+  color: var(--brand-700);
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.14em;
 }
 
 h1 {
   margin: 0;
+  color: var(--text-primary);
   font-family: var(--font-display);
-  font-size: clamp(25px, 2.5vw, 34px);
+  font-size: clamp(23px, 2.1vw, 28px);
   font-weight: 700;
   line-height: 1.35;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.015em;
 }
 
 p {
   max-width: 680px;
   margin: 8px 0 0;
-  color: var(--ink-600);
+  color: var(--text-secondary);
   font-size: 14px;
 }
 

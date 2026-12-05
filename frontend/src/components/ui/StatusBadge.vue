@@ -15,13 +15,16 @@ const props = defineProps({
 
 const statuses = {
   normal: ['进行中', 'success'],
+  ongoing: ['进行中', 'success'],
   submitted: ['已提交', 'info'],
   ended: ['已结束', 'neutral'],
   closed: ['已关闭', 'warning'],
   not_started: ['未开始', 'pending'],
   published: ['已发布', 'success'],
   draft: ['草稿', 'neutral'],
-  pending: ['待处理', 'pending'],
+  pending: ['待批改', 'pending'],
+  corrected: ['已批改', 'success'],
+  uncorrected: ['待批改', 'pending'],
   success: ['已完成', 'success'],
   failed: ['失败', 'danger'],
 }
@@ -53,33 +56,33 @@ const tone = computed(() => statuses[props.status]?.[1] || 'neutral')
 }
 
 .status-badge--success {
-  color: var(--jade);
-  background: var(--jade-soft);
-  border-color: #d4e6df;
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: #c9e5db;
 }
 
 .status-badge--pending,
 .status-badge--warning {
-  color: var(--amber);
-  background: var(--amber-soft);
-  border-color: #eee0c8;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-color: #f0dcb8;
 }
 
 .status-badge--danger {
   color: var(--danger);
   background: var(--danger-soft);
-  border-color: #efd5d1;
+  border-color: #f0d2d2;
 }
 
 .status-badge--info {
-  color: var(--ink-700);
-  background: var(--info-soft);
-  border-color: #dce5e8;
+  color: var(--brand-800);
+  background: var(--brand-50);
+  border-color: var(--brand-200);
 }
 
 .status-badge--neutral {
-  color: var(--ink-600);
+  color: var(--text-secondary);
   background: var(--surface-muted);
-  border-color: var(--line);
+  border-color: var(--border);
 }
 </style>

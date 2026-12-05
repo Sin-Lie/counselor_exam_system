@@ -26,7 +26,7 @@ defineProps({
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  color: var(--ink-950);
+  color: var(--brand-900);
 }
 
 .brand-mark {
@@ -35,10 +35,10 @@ defineProps({
   height: 42px;
   flex: 0 0 auto;
   place-items: center;
-  color: var(--surface);
-  background: var(--accent);
+  color: #ffffff;
+  background: linear-gradient(150deg, var(--brand-600), var(--brand-800));
   border-radius: 11px 11px 11px 3px;
-  box-shadow: 0 6px 16px rgba(184, 81, 62, 0.18);
+  box-shadow: 0 6px 16px rgba(18, 63, 103, 0.16);
 }
 
 .brand-mark svg {
@@ -57,29 +57,30 @@ defineProps({
 }
 
 .brand-copy strong {
-  font-family: var(--font-display);
   font-size: 20px;
-  letter-spacing: 0.12em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 
 .brand-copy small {
   margin-top: 5px;
-  color: var(--ink-600);
+  color: var(--text-secondary);
   font-size: 10px;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
 }
 
 .app-brand--inverse {
-  color: #fffdf8;
+  color: #ffffff;
 }
 
 .app-brand--inverse .brand-mark {
-  color: #fff8ef;
-  background: var(--accent);
+  color: var(--brand-900);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: none;
 }
 
 .app-brand--inverse .brand-copy small {
-  color: rgba(255, 253, 248, 0.56);
+  color: rgba(255, 255, 255, 0.72);
 }
 
 .app-brand--compact .brand-mark {
