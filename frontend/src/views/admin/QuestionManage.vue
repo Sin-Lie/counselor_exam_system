@@ -1,7 +1,6 @@
 <template>
   <div class="app-page manage-page">
     <PageHeader
-      eyebrow="QUESTION REPOSITORY"
       title="题库管理"
       description="分类维护试题内容与分值，让考试组卷有据可查、有库可用。"
     />
@@ -33,7 +32,7 @@
         <div><h2>试题总目</h2><p>共 {{ pagination.total }} 道试题</p></div>
         <div class="type-summary"><span>单选</span><span>多选</span><span>判断</span><span>简答</span></div>
       </div>
-      <el-table v-loading="loading" :data="questions" element-loading-text="正在读取试题档案" style="width: 100%">
+      <el-table v-loading="loading" :data="questions" element-loading-text="正在加载试题列表" style="width: 100%">
         <el-table-column prop="type" label="题型" width="110">
           <template #default="{ row }"><span class="type-badge" :class="`type-${row.type}`">{{ getTypeText(row.type) }}</span></template>
         </el-table-column>
@@ -102,7 +101,7 @@ function getTypeText(type) { return { single: '单选', multiple: '多选', judg
 <style scoped>
 .filter-panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 20px; }
 .filter-title { display: flex; align-items: center; gap: 11px; flex: 0 0 auto; }
-.filter-title__mark { display: grid; width: 34px; height: 34px; place-items: center; color: var(--accent); background: var(--accent-soft); border: 1px solid #ecd2c9; border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 12px; }
+.filter-title__mark { display: grid; width: 34px; height: 34px; place-items: center; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--brand-200); border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 12px; }
 .filter-title h2, .table-heading h2 { margin: 0; font-family: var(--font-display); font-size: 16px; }
 .filter-title p, .table-heading p { margin: 2px 0 0; color: var(--ink-600); font-size: 11px; }
 .filter-form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 12px; }
@@ -112,10 +111,10 @@ function getTypeText(type) { return { single: '单选', multiple: '多选', judg
 .table-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
 .type-summary { display: flex; gap: 12px; color: var(--ink-500); font-size: 10px; }
 .type-summary span + span::before { margin-right: 12px; color: var(--line-strong); content: '·'; }
-.type-badge { display: inline-flex; min-width: 48px; justify-content: center; padding: 3px 9px; color: var(--ink-700); background: var(--info-soft); border: 1px solid #dce5e8; border-radius: 4px; font-size: 11px; font-weight: 600; }
+.type-badge { display: inline-flex; min-width: 48px; justify-content: center; padding: 3px 9px; color: var(--ink-700); background: var(--info-soft); border: 1px solid var(--border); border-radius: 4px; font-size: 11px; font-weight: 600; }
 .type-badge.type-multiple { color: var(--jade); background: var(--jade-soft); border-color: #d2e4dc; }
-.type-badge.type-judge { color: var(--amber); background: var(--amber-soft); border-color: #ebdfc9; }
-.type-badge.type-short { color: var(--accent); background: var(--accent-soft); border-color: #ecd2c9; }
+.type-badge.type-judge { color: var(--amber); background: var(--amber-soft); border-color: #f0dcb8; }
+.type-badge.type-short { color: var(--accent); background: var(--accent-soft); border-color: var(--brand-200); }
 .question-content { display: block; overflow: hidden; color: var(--ink-800); line-height: 1.65; text-overflow: ellipsis; white-space: nowrap; }
 .score-data { color: var(--ink-950); font-size: 16px; font-weight: 700; }
 .score-data small { color: var(--ink-500); font-size: 10px; font-weight: 400; }

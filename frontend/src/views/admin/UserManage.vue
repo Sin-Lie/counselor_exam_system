@@ -1,7 +1,6 @@
 <template>
   <div class="app-page manage-page">
     <PageHeader
-      eyebrow="PERSONNEL REGISTER"
       title="用户管理"
       description="维护辅导员与管理员账号，统一处理角色、账号状态及密码安全。"
     >
@@ -10,7 +9,7 @@
     <section class="filter-panel surface-panel">
       <div class="filter-title">
         <span class="filter-title__mark">筛</span>
-        <div><h2>人员检索</h2><p>按角色或关键词定位账号档案</p></div>
+        <div><h2>人员检索</h2><p>按角色或关键词定位账号</p></div>
       </div>
       <el-form :inline="true" :model="filterForm" class="filter-form" @submit.prevent>
         <el-form-item label="角色">
@@ -166,7 +165,7 @@ function getRoleText(role) { return { 1: '辅导员', 2: '管理员', 3: '超级
 <style scoped>
 .filter-panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 20px; }
 .filter-title { display: flex; align-items: center; gap: 11px; flex: 0 0 auto; }
-.filter-title__mark { display: grid; width: 34px; height: 34px; place-items: center; color: var(--accent); background: var(--accent-soft); border: 1px solid #ecd2c9; border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 12px; }
+.filter-title__mark { display: grid; width: 34px; height: 34px; place-items: center; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--brand-200); border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 12px; }
 .filter-title h2, .table-heading h2 { margin: 0; font-family: var(--font-display); font-size: 16px; }
 .filter-title p, .table-heading p { margin: 2px 0 0; color: var(--ink-600); font-size: 11px; }
 .filter-form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 12px; }
@@ -177,11 +176,11 @@ function getRoleText(role) { return { 1: '辅导员', 2: '管理员', 3: '超级
 .table-heading__note { color: var(--ink-500); font-size: 10px; }
 .person-cell { display: flex; align-items: center; gap: 9px; }
 .person-cell strong { color: var(--ink-900); font-weight: 600; }
-.person-avatar { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; color: var(--ink-700); background: var(--info-soft); border: 1px solid #dce5e8; border-radius: 50%; font-family: var(--font-display); font-size: 12px; }
+.person-avatar { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; color: var(--ink-700); background: var(--info-soft); border: 1px solid var(--border); border-radius: 50%; font-family: var(--font-display); font-size: 12px; }
 .secondary-data { color: var(--ink-600); font-size: 12px; }
-.role-badge { display: inline-flex; padding: 3px 9px; color: var(--ink-700); background: var(--info-soft); border: 1px solid #dce5e8; border-radius: 4px; font-size: 11px; font-weight: 600; }
-.role-badge.role-2 { color: var(--amber); background: var(--amber-soft); border-color: #ebdfc9; }
-.role-badge.role-3 { color: var(--accent); background: var(--accent-soft); border-color: #ecd2c9; }
+.role-badge { display: inline-flex; padding: 3px 9px; color: var(--ink-700); background: var(--info-soft); border: 1px solid var(--border); border-radius: 4px; font-size: 11px; font-weight: 600; }
+.role-badge.role-2 { color: var(--amber); background: var(--amber-soft); border-color: #f0dcb8; }
+.role-badge.role-3 { color: var(--accent); background: var(--accent-soft); border-color: var(--brand-200); }
 .pagination-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; overflow-x: auto; border-top: 1px solid var(--line); }
 .pagination-bar > span { color: var(--ink-500); font-size: 10px; letter-spacing: .08em; white-space: nowrap; }
 @media (max-width: 900px) { .filter-panel { align-items: flex-start; flex-direction: column; } .filter-form { justify-content: flex-start; } }

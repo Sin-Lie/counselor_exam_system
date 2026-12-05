@@ -31,7 +31,7 @@
 
       <div class="console-label" :class="{ 'is-compact': isCollapsed && !isMobile }">
         <span class="console-label__line"></span>
-        <span>学院档案室 · 管理控制台</span>
+        <span>生情熟知管理端</span>
       </div>
 
       <nav class="sidebar-nav" aria-label="超级管理员功能导航">
@@ -87,9 +87,9 @@
             <el-icon :size="21"><Menu /></el-icon>
           </button>
           <div class="breadcrumb" aria-label="当前位置">
-            <router-link to="/super-admin/home">学院档案室</router-link>
-            <el-icon :size="13"><ArrowRight /></el-icon>
-            <strong>{{ pageTitle }}</strong>
+            <router-link to="/super-admin/home">管理工作台</router-link>
+            <el-icon v-if="pageTitle !== '管理工作台'" :size="13"><ArrowRight /></el-icon>
+            <strong v-if="pageTitle !== '管理工作台'">{{ pageTitle }}</strong>
           </div>
         </div>
 
@@ -176,7 +176,7 @@ const navigation = [
     label: '基础资源',
     items: [
       { path: '/super-admin/question-manage', label: '题库管理', icon: DocumentAdd },
-      { path: '/super-admin/import-database', label: '数据导入', icon: UploadFilled },
+      { path: '/super-admin/import-database', label: '基础数据导入', icon: UploadFilled },
     ],
   },
 ]
@@ -252,8 +252,8 @@ async function handleLogout() {
   min-height: 100dvh;
   flex-direction: column;
   overflow: hidden;
-  color: #f9f6ef;
-  background: var(--ink-950);
+  color: #f6fbff;
+  background: linear-gradient(180deg, var(--brand-900) 0%, var(--brand-950) 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
   transition: width 240ms var(--ease-out), transform 240ms var(--ease-out);
 }
@@ -289,7 +289,7 @@ async function handleLogout() {
   align-items: center;
   gap: 9px;
   margin: 0 22px 22px;
-  color: rgba(255, 253, 248, 0.46);
+  color: rgba(213, 236, 250, 0.6);
   font-size: 10px;
   letter-spacing: 0.11em;
   white-space: nowrap;
@@ -299,7 +299,7 @@ async function handleLogout() {
   width: 16px;
   height: 1px;
   flex: 0 0 auto;
-  background: var(--accent);
+  background: var(--brand-300, #8bc0e2);
 }
 
 .sidebar-nav {
@@ -318,10 +318,10 @@ async function handleLogout() {
 .nav-group__label {
   height: 26px;
   padding: 0 12px;
-  color: rgba(255, 253, 248, 0.38);
+  color: rgba(190, 223, 243, 0.5);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   white-space: nowrap;
 }
 
@@ -333,7 +333,7 @@ async function handleLogout() {
   gap: 12px;
   margin: 3px 0;
   padding: 10px 12px;
-  color: rgba(255, 253, 248, 0.68);
+  color: rgba(226, 241, 252, 0.72);
   border: 1px solid transparent;
   border-radius: 8px;
   font-size: 14px;
@@ -342,18 +342,18 @@ async function handleLogout() {
 }
 
 .nav-item:hover {
-  color: #fffdf8;
-  background: rgba(255, 255, 255, 0.055);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .nav-item.router-link-active {
-  color: #fffaf2;
-  background: rgba(184, 81, 62, 0.18);
-  border-color: rgba(219, 161, 149, 0.14);
+  color: #ffffff;
+  background: rgba(59, 155, 213, 0.26);
+  border-color: rgba(139, 197, 231, 0.24);
 }
 
 .nav-item.router-link-active .el-icon {
-  color: #e59a87;
+  color: #eaf6ff;
 }
 
 .nav-item__marker {
@@ -366,7 +366,7 @@ async function handleLogout() {
 }
 
 .nav-item.router-link-active .nav-item__marker {
-  background: #e59a87;
+  background: var(--brand-200);
 }
 
 .sidebar-footer {
@@ -381,7 +381,7 @@ async function handleLogout() {
   align-items: center;
   gap: 11px;
   margin: 0 8px 16px;
-  color: rgba(255, 253, 248, 0.5);
+  color: rgba(190, 223, 243, 0.56);
 }
 
 .archive-note__copy {
@@ -391,7 +391,7 @@ async function handleLogout() {
 }
 
 .archive-note strong {
-  color: rgba(255, 253, 248, 0.72);
+  color: rgba(232, 246, 253, 0.82);
   font-size: 11px;
   font-weight: 600;
 }
@@ -408,16 +408,16 @@ async function handleLogout() {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  color: rgba(255, 253, 248, 0.55);
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: rgba(213, 236, 250, 0.6);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 7px;
   cursor: pointer;
   font-size: 12px;
 }
 
 .collapse-button:hover {
-  color: #fffdf8;
+  color: #ffffff;
   background: rgba(255, 255, 255, 0.07);
 }
 
@@ -439,8 +439,8 @@ async function handleLogout() {
   justify-content: space-between;
   gap: 20px;
   padding: 0 clamp(20px, 3vw, 42px);
-  background: rgba(255, 254, 251, 0.94);
-  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--border);
   backdrop-filter: blur(12px);
 }
 
@@ -487,11 +487,12 @@ async function handleLogout() {
   height: 36px;
   flex: 0 0 auto;
   place-items: center;
-  color: #fffaf4;
-  background: var(--ink-800);
+  color: #ffffff;
+  background: linear-gradient(150deg, var(--brand-600), var(--brand-800));
   border-radius: 9px 9px 9px 3px;
   font-family: var(--font-display);
   font-size: 15px;
+  font-weight: 600;
 }
 
 .user-copy {
@@ -590,7 +591,7 @@ async function handleLogout() {
   .sidebar {
     width: min(286px, 86vw);
     transform: translateX(-100%);
-    box-shadow: 18px 0 50px rgba(23, 42, 50, 0.24);
+    box-shadow: 18px 0 50px rgba(15, 53, 86, 0.24);
   }
 
   .sidebar.is-mobile-open {
@@ -605,7 +606,7 @@ async function handleLogout() {
     width: 100%;
     height: 100%;
     padding: 0;
-    background: rgba(23, 42, 50, 0.52);
+    background: rgba(15, 53, 86, 0.46);
     border: 0;
     backdrop-filter: blur(2px);
   }
@@ -621,7 +622,7 @@ async function handleLogout() {
   }
 
   .mobile-close {
-    color: rgba(255, 253, 248, 0.7);
+    color: rgba(236, 247, 253, 0.8);
   }
 
   .workspace-header__left {
@@ -653,6 +654,7 @@ async function handleLogout() {
   .breadcrumb strong {
     font-family: var(--font-display);
     font-size: 14px;
+    font-weight: 600;
   }
 
   .user-menu {

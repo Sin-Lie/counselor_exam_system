@@ -223,7 +223,7 @@ function normalizeAnswerList(answer) {
 /* ==================== 容器样式 ==================== */
 .score-detail-container {
   padding: 20px;
-  background-color: #f5f7fa;
+  background-color: var(--page-bg);
   min-height: 100%;
 }
 
@@ -252,7 +252,7 @@ function normalizeAnswerList(answer) {
 .page-title {
   font-size: 20px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -262,16 +262,16 @@ function normalizeAnswerList(answer) {
 
 .total-info {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-regular);
 }
 
 .total-info strong {
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .score-highlight {
   font-size: 18px;
-  color: #409eff;
+  color: var(--brand-600);
 }
 
 /* ==================== 加载状态 ==================== */
@@ -281,7 +281,7 @@ function normalizeAnswerList(answer) {
   align-items: center;
   justify-content: center;
   padding: 60px 0;
-  color: #909399;
+  color: var(--text-placeholder);
 }
 
 .loading-icon {
@@ -326,7 +326,7 @@ function normalizeAnswerList(answer) {
 .question-num {
   font-weight: 600;
   font-size: 15px;
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .question-header-right {
@@ -339,11 +339,11 @@ function normalizeAnswerList(answer) {
 }
 
 .score-correct {
-  color: #67c23a;
+  color: var(--success);
 }
 
 .score-wrong {
-  color: #f56c6c;
+  color: var(--danger);
 }
 
 /* ==================== 题目内容 ==================== */
@@ -354,7 +354,7 @@ function normalizeAnswerList(answer) {
 .question-title {
   font-size: 15px;
   line-height: 1.8;
-  color: #303133;
+  color: var(--text-primary);
   margin: 0;
 }
 
@@ -364,7 +364,7 @@ function normalizeAnswerList(answer) {
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--page-bg);
   border-radius: 6px;
   margin-bottom: 12px;
 }
@@ -377,7 +377,7 @@ function normalizeAnswerList(answer) {
 
 .answer-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-regular);
   font-weight: 500;
   flex-shrink: 0;
 }
@@ -385,11 +385,11 @@ function normalizeAnswerList(answer) {
 .answer-value {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .answer-right {
-  color: #67c23a;
+  color: var(--success);
 }
 
 .answer-wrong {

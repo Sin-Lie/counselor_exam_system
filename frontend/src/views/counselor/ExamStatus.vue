@@ -48,7 +48,7 @@
           </span>
           <div class="sidebar-user-info">
             <span class="sidebar-username">{{ userName }}</span>
-            <span class="sidebar-role">辅导员 · 学习档案</span>
+            <span class="sidebar-role">辅导员工作台</span>
           </div>
           <button
             type="button"
@@ -170,7 +170,6 @@
 
         <section v-show="activeMenu === 'exam'" class="app-page content-page">
           <PageHeader
-            eyebrow="EXAM ARCHIVE"
             title="考试信息"
             description="查看考试安排与当前状态，在开放时间内进入考试。"
           />
@@ -178,14 +177,14 @@
             <header class="table-heading">
               <div>
                 <span class="section-kicker">考试安排</span>
-                <h2>全部考试</h2>
+                <h2>考试列表</h2>
               </div>
               <span class="record-count">{{ processedExamList.length }} 场考试</span>
             </header>
 
             <div v-if="loading" class="loading-container" role="status">
               <el-icon class="loading-icon"><Loading /></el-icon>
-              <p>正在整理考试档案…</p>
+              <p>正在加载考试列表…</p>
             </div>
             <div v-else class="table-scroll" tabindex="0">
               <table class="info-table">
@@ -234,22 +233,21 @@
 
         <section v-show="activeMenu === 'score' && !scoreDetailExamId" class="app-page content-page">
           <PageHeader
-            eyebrow="SCORE ARCHIVE"
             title="我的成绩"
             description="回顾考试结果与批改进度，已批改的考试可查看答题详情。"
           />
           <section class="info-card surface-panel surface-panel--flush" :aria-busy="scoreLoading">
             <header class="table-heading">
               <div>
-                <span class="section-kicker">成绩记录</span>
-                <h2>考试档案</h2>
+                <span class="section-kicker">考试结果</span>
+                <h2>成绩记录</h2>
               </div>
               <span class="record-count">{{ scoreList.length }} 条记录</span>
             </header>
 
             <div v-if="scoreLoading" class="loading-container" role="status">
               <el-icon class="loading-icon"><Loading /></el-icon>
-              <p>正在整理成绩档案…</p>
+              <p>正在加载成绩记录…</p>
             </div>
             <div v-else class="table-scroll" tabindex="0">
               <table class="info-table score-table">
@@ -667,13 +665,14 @@ function handleLogout() {
 }
 
 .top-navbar {
-  z-index: 10;  display: flex;
+  z-index: 10;
+  display: flex;
   flex: 0 0 var(--header-height);
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   padding: 0 26px;
-  background: var(--ink-950);
+  background: linear-gradient(90deg, var(--brand-900) 0%, var(--brand-800) 100%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -695,7 +694,7 @@ function handleLogout() {
   width: 38px;
   height: 38px;
   flex: 0 0 auto;
-  color: #fffaf3;
+  color: #ffffff;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-sm);
@@ -714,7 +713,7 @@ function handleLogout() {
 }
 
 .workspace-name {
-  color: rgba(255, 253, 248, 0.62);
+  color: rgba(226, 241, 252, 0.72);
   font-size: 13px;
   letter-spacing: 0.12em;
   white-space: nowrap;
@@ -725,7 +724,7 @@ function handleLogout() {
   align-items: center;
   gap: 9px;
   padding: 6px 8px;
-  color: #fffdf8;
+  color: #ffffff;
   background: transparent;
   border: 0;
   border-radius: var(--radius-sm);
@@ -741,7 +740,7 @@ function handleLogout() {
   display: grid;
   width: 34px;
   height: 34px;
-  color: #fff8ef;
+  color: #ffffff;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 50%;
@@ -757,7 +756,7 @@ function handleLogout() {
 }
 
 .dropdown-arrow {
-  color: rgba(255, 253, 248, 0.56);
+  color: rgba(226, 241, 252, 0.6);
   font-size: 12px;
 }
 
@@ -774,8 +773,8 @@ function handleLogout() {
   flex-direction: column;
   width: var(--sidebar-width);
   overflow: hidden;
-  color: rgba(255, 253, 248, 0.72);
-  background: var(--ink-950);
+  color: rgba(226, 241, 252, 0.76);
+  background: linear-gradient(180deg, var(--brand-900) 0%, var(--brand-950) 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
   transition: width 220ms var(--ease-out), flex-basis 220ms var(--ease-out);
 }
@@ -799,7 +798,7 @@ function handleLogout() {
   width: 32px;
   height: 32px;
   margin-left: auto;
-  color: rgba(255, 253, 248, 0.6);
+  color: rgba(226, 241, 252, 0.72);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-sm);
@@ -812,9 +811,9 @@ function handleLogout() {
   flex: 0 0 38px;
   width: 38px;
   height: 38px;
-  color: #f0c4b8;
-  background: rgba(184, 81, 62, 0.16);
-  border: 1px solid rgba(216, 142, 123, 0.2);
+  color: #d9effc;
+  background: rgba(59, 155, 213, 0.24);
+  border: 1px solid rgba(139, 197, 231, 0.24);
   border-radius: 50%;
   place-items: center;
 }
@@ -833,7 +832,7 @@ function handleLogout() {
 
 .sidebar-username {
   overflow: hidden;
-  color: #fffdf8;
+  color: #ffffff;
   font-size: 14px;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -842,7 +841,7 @@ function handleLogout() {
 
 .sidebar-role {
   margin-top: 2px;
-  color: rgba(255, 253, 248, 0.42);
+  color: rgba(206, 231, 246, 0.5);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -867,7 +866,7 @@ function handleLogout() {
   min-height: 46px;
   margin: 3px 0;
   padding: 0 14px;
-  color: rgba(255, 253, 248, 0.66);
+  color: rgba(226, 241, 252, 0.72);
   background: transparent;
   border: 0;
   border-radius: var(--radius-sm);
@@ -878,13 +877,13 @@ function handleLogout() {
 }
 
 .menu-item:hover {
-  color: #fffdf8;
-  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .menu-item.active {
-  color: #fff8ef;
-  background: rgba(184, 81, 62, 0.2);
+  color: #ffffff;
+  background: rgba(59, 155, 213, 0.26);
 }
 
 .menu-item.active::before {
@@ -893,7 +892,7 @@ function handleLogout() {
   left: 0;
   width: 3px;
   height: 20px;
-  background: #d68069;
+  background: var(--brand-200);
   border-radius: 0 3px 3px 0;
   content: '';
   transform: translateY(-50%);
@@ -926,7 +925,7 @@ function handleLogout() {
   display: block;
   width: 100%;
   padding: 8px 10px;
-  color: rgba(255, 253, 248, 0.44);
+  color: rgba(206, 231, 246, 0.56);
   background: transparent;
   border: 0;
   border-radius: 4px;
@@ -937,8 +936,8 @@ function handleLogout() {
 
 .submenu-item:hover,
 .submenu-item.active {
-  color: #fffdf8;
-  background: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .collapse-btn {
@@ -948,7 +947,7 @@ function handleLogout() {
   gap: 8px;
   min-height: 48px;
   padding: 0 12px;
-  color: rgba(255, 253, 248, 0.42);
+  color: rgba(206, 231, 246, 0.58);
   background: transparent;
   border: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -957,8 +956,8 @@ function handleLogout() {
 }
 
 .collapse-btn:hover {
-  color: #fffdf8;
-  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
 }
 
 .main-content {
@@ -1079,7 +1078,7 @@ function handleLogout() {
 }
 
 .info-table tbody tr:hover td {
-  background: #fcf9f4;
+  background: var(--brand-50);
 }
 
 .exam-id {

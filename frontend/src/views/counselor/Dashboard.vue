@@ -2,13 +2,8 @@
   <div class="app-page dashboard">
     <header class="dashboard-intro">
       <div class="intro-copy">
-        <span class="intro-kicker">PERSONAL STUDY ARCHIVE</span>
         <h1>{{ greeting }}，{{ userName }}</h1>
         <p>{{ todayLabel }} · 从最近的一场考试开始，或继续积累今天的练习。</p>
-      </div>
-      <div class="intro-seal" aria-hidden="true">
-        <span>学习</span>
-        <span>档案</span>
       </div>
     </header>
 
@@ -59,7 +54,6 @@
       <section class="study-summary surface-panel" aria-labelledby="summary-heading">
         <div class="summary-heading">
           <div>
-            <span class="section-kicker">LEARNING SNAPSHOT</span>
             <h2 id="summary-heading">学习概览</h2>
           </div>
           <span class="summary-period">当前全部记录</span>
@@ -93,7 +87,6 @@
     <section class="quick-section" aria-labelledby="quick-heading">
       <div class="section-heading">
         <div>
-          <span class="section-kicker">QUICK ACCESS</span>
           <h2 id="quick-heading">常用入口</h2>
         </div>
       </div>
@@ -119,7 +112,6 @@
     <section class="recent-section surface-panel surface-panel--flush" aria-labelledby="recent-heading">
       <div class="recent-heading">
         <div>
-          <span class="section-kicker">RECENT RECORDS</span>
           <h2 id="recent-heading">最近考试</h2>
         </div>
         <el-button link type="primary" @click="$emit('navigate', 'exam')">查看全部考试</el-button>
@@ -331,41 +323,17 @@ const entries = [
   gap: 28px;
 }
 
-.intro-kicker,
-.section-kicker {
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.17em;
-}
-
 .dashboard-intro h1 {
-  margin: 8px 0 8px;
+  margin: 0 0 8px;
   font-family: var(--font-display);
-  font-size: clamp(27px, 3vw, 38px);
+  font-size: clamp(25px, 2.6vw, 32px);
   line-height: 1.4;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
 }
 
 .dashboard-intro p {
   margin: 0;
   color: var(--ink-600);
-}
-
-.intro-seal {
-  display: grid;
-  width: 74px;
-  height: 74px;
-  flex: 0 0 auto;
-  grid-template-columns: 1fr 1fr;
-  padding: 10px;
-  color: var(--accent);
-  border: 1px solid #d8b9ae;
-  font-family: var(--font-display);
-  font-size: 14px;
-  line-height: 1.4;
-  place-items: center;
-  transform: rotate(-2deg);
 }
 
 .priority-grid {
@@ -375,34 +343,53 @@ const entries = [
 }
 
 .next-exam-card {
+  position: relative;
   display: flex;
   min-height: 292px;
   flex-direction: column;
+  overflow: hidden;
   padding: 26px 28px;
-  color: #fffaf3;
-  background: var(--ink-950);
+  color: #ffffff;
+  background: linear-gradient(140deg, var(--brand-700) 0%, var(--brand-900) 100%);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 14px 34px rgba(18, 63, 103, 0.18);
+}
+
+.next-exam-card::after {
+  position: absolute;
+  right: -70px;
+  top: -90px;
+  width: 260px;
+  height: 260px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 50%;
+  box-shadow: 0 0 0 32px rgba(255, 255, 255, 0.05), 0 0 0 64px rgba(255, 255, 255, 0.03);
+  content: '';
+  pointer-events: none;
 }
 
 .card-topline {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 27px;
-  color: rgba(255, 250, 243, 0.5);
+  color: rgba(233, 246, 253, 0.72);
   font-size: 11px;
   letter-spacing: 0.1em;
 }
 
 .next-exam-main {
+  position: relative;
+  z-index: 1;
   flex: 1;
 }
 
 .exam-date {
   margin: 0 0 5px;
-  color: #dba08f;
+  color: #bfe6fb;
   font-size: 12px;
   font-weight: 600;
 }
@@ -420,26 +407,38 @@ const entries = [
   flex-wrap: wrap;
   gap: 8px 20px;
   margin: 0;
-  color: rgba(255, 250, 243, 0.5);
+  color: rgba(233, 246, 253, 0.72);
   font-size: 12px;
 }
 
 .exam-meta span + span::before {
   margin-right: 20px;
-  color: rgba(255, 250, 243, 0.2);
+  color: rgba(233, 246, 253, 0.3);
   content: '·';
 }
 
 .card-footer {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-top: 18px;
   padding-top: 17px;
-  color: rgba(255, 250, 243, 0.48);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(233, 246, 253, 0.72);
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
   font-size: 11px;
+}
+
+.next-exam-card :deep(.el-button--primary) {
+  --el-button-bg-color: #ffffff;
+  --el-button-border-color: #ffffff;
+  --el-button-text-color: var(--brand-800);
+  --el-button-hover-bg-color: #eaf5fc;
+  --el-button-hover-border-color: #eaf5fc;
+  --el-button-hover-text-color: var(--brand-900);
+  box-shadow: none;
 }
 
 .next-exam-empty {
@@ -454,8 +453,8 @@ const entries = [
   width: 64px;
   height: 64px;
   flex: 0 0 auto;
-  color: rgba(255, 250, 243, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(233, 246, 253, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 50%;
   font-family: var(--font-display);
   font-size: 21px;
@@ -470,12 +469,12 @@ const entries = [
 
 .next-exam-empty p {
   margin: 0;
-  color: rgba(255, 250, 243, 0.48);
+  color: rgba(233, 246, 253, 0.66);
   font-size: 12px;
 }
 
 .waiting-note {
-  color: rgba(255, 250, 243, 0.5);
+  color: rgba(233, 246, 253, 0.66);
 }
 
 .study-summary {
@@ -595,7 +594,7 @@ const entries = [
 
 .quick-card:hover {
   transform: translateY(-2px);
-  border-color: #d8b9ae;
+  border-color: var(--brand-200);
   box-shadow: var(--shadow-sm);
 }
 

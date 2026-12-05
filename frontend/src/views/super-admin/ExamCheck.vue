@@ -1,7 +1,6 @@
 <template>
   <div class="exam-check-page app-page">
     <PageHeader
-      eyebrow="PAPER INSPECTION"
       title="试卷检查"
       description="按考试查阅考生试卷，并在开考前修正需要纠正的题目。"
     />
@@ -24,7 +23,7 @@
             />
           </el-select>
           <div class="header-actions">
-            <el-button type="success" @click="handleExportStudents" :disabled="!selectedExamId" class="export-btn">
+            <el-button type="primary" plain @click="handleExportStudents" :disabled="!selectedExamId" class="export-btn">
               <el-icon :size="16"><Download /></el-icon>
               导出学生信息
             </el-button>
@@ -116,7 +115,7 @@
     </div>
 
     <div v-else class="empty-state">
-      <el-icon :size="64" color="#ccc"><Document /></el-icon>
+      <el-icon :size="64" color="var(--border-strong)"><Document /></el-icon>
       <p>请先选择考试</p>
     </div>
 
@@ -619,12 +618,12 @@ loadExamList()
 .header-left h1 {
   margin: 0 0 8px 0;
   font-size: 24px;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .header-left p {
   margin: 0;
-  color: #666;
+  color: var(--text-secondary);
   font-size: 14px;
 }
 
@@ -651,7 +650,7 @@ loadExamList()
 
 .select-label {
   font-weight: 600;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .exam-select {
@@ -669,18 +668,18 @@ loadExamList()
   flex-wrap: wrap;
   gap: 20px;
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
 }
 
 .info-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .info-label {
-  color: #999;
+  color: var(--text-placeholder);
 }
 
 .paper-list-section {
@@ -700,7 +699,7 @@ loadExamList()
 
 .section-header .count {
   font-size: 14px;
-  color: #666;
+  color: var(--text-secondary);
   font-weight: normal;
 }
 
@@ -714,7 +713,7 @@ loadExamList()
   align-items: center;
   justify-content: center;
   padding: 80px 0;
-  color: #999;
+  color: var(--text-placeholder);
 }
 
 .empty-state p {
@@ -734,12 +733,12 @@ loadExamList()
 .paper-header h3 {
   margin: 0 0 12px 0;
   font-size: 18px;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .paper-header p {
   margin: 4px 0;
-  color: #666;
+  color: var(--text-secondary);
   font-size: 14px;
 }
 
@@ -750,9 +749,9 @@ loadExamList()
 .question-item {
   margin-bottom: 24px;
   padding: 16px;
-  background: #f8f9ff;
+  background: var(--brand-50);
   border-radius: 8px;
-  border: 1px solid #e8e8ff;
+  border: 1px solid var(--brand-100);
 }
 
 .question-title {
@@ -769,18 +768,18 @@ loadExamList()
 }
 
 .question-num {
-  color: #667eea;
+  color: var(--brand-700);
   font-size: 16px;
 }
 
 .question-type {
-  color: #999;
+  color: var(--text-placeholder);
   font-size: 14px;
   font-weight: normal;
 }
 
 .question-content {
-  color: #333;
+  color: var(--text-primary);
   line-height: 1.6;
   margin-bottom: 16px;
   padding: 12px;
@@ -810,13 +809,13 @@ loadExamList()
 }
 
 .option-key {
-  color: #667eea;
+  color: var(--brand-700);
   font-weight: 600;
   min-width: 20px;
 }
 
 .option-value {
-  color: #333;
+  color: var(--text-primary);
 }
 
 /* ==================== 选项图片样式 ==================== */
@@ -825,7 +824,7 @@ loadExamList()
   max-height: 200px; /* 限制图片最大高度 */
   object-fit: contain; /* 保持图片比例 */
   border-radius: 4px; /* 圆角 */
-  border: 1px solid #e0e0e0; /* 边框 */
+  border: 1px solid var(--border); /* 边框 */
   cursor: pointer; /* 鼠标悬停变手型 */
   transition: transform 0.2s; /* 悬停过渡动画 */
 }
@@ -836,15 +835,15 @@ loadExamList()
 
 /* ==================== 正确答案标绿样式 ==================== */
 .correct-option {
-  background: #f0f9eb; /* 浅绿色背景 */
-  border: 2px solid #67c23a; /* 绿色边框 */
+  background: var(--success-soft); /* 浅绿色背景 */
+  border: 2px solid var(--success); /* 绿色边框 */
   border-radius: 4px; /* 圆角 */
   padding: 4px 8px; /* 内边距 */
   margin-bottom: 6px; /* 底部间距 */
 }
 
 .correct-option .option-key {
-  color: #67c23a; /* 绿色选项字母 */
+  color: var(--success); /* 绿色选项字母 */
 }
 
 .correct-option .option-value {
@@ -852,7 +851,7 @@ loadExamList()
 }
 
 .correct-icon {
-  color: #67c23a; /* 绿色勾号 */
+  color: var(--success); /* 绿色勾号 */
   margin-left: auto; /* 靠右对齐 */
   flex-shrink: 0; /* 不收缩 */
 }
@@ -865,20 +864,20 @@ loadExamList()
 .correct-answer-section {
   margin-top: 12px; /* 顶部间距 */
   padding: 12px; /* 内边距 */
-  background: #f0f9eb; /* 浅绿色背景 */
+  background: var(--success-soft); /* 浅绿色背景 */
   border: 1px solid #b3e19d; /* 淡绿色边框 */
   border-radius: 6px; /* 圆角 */
 }
 
 .correct-answer-title {
   font-weight: 600; /* 加粗 */
-  color: #67c23a; /* 绿色标题 */
+  color: var(--success); /* 绿色标题 */
   margin-bottom: 8px; /* 底部间距 */
   font-size: 14px; /* 字号 */
 }
 
 .correct-answer-content {
-  color: #333; /* 文字颜色 */
+  color: var(--text-primary); /* 文字颜色 */
   line-height: 1.8; /* 行高 */
 }
 
@@ -889,14 +888,14 @@ loadExamList()
 }
 
 .answer-label {
-  color: #67c23a; /* 绿色标签 */
+  color: var(--success); /* 绿色标签 */
   font-weight: 500; /* 中等粗细 */
   min-width: 80px; /* 最小宽度 */
   flex-shrink: 0; /* 不收缩 */
 }
 
 .answer-value {
-  color: #303133; /* 深色值文字 */
+  color: var(--text-primary); /* 深色值文字 */
 }
 
 :deep(.el-table) {

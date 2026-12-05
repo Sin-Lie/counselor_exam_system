@@ -1,7 +1,6 @@
 <template>
   <div class="setexam-page app-page">
     <PageHeader
-      eyebrow="EXAMINATION SETUP"
       title="考试配置"
       description="设置考试时间、出题模式、题型数量与分值，并维护已创建的考试。"
     />
@@ -249,7 +248,7 @@
           <el-table-column label="考生统计" width="200">
             <template #default="scope">
               <div>总数：{{ scope.row.total_counselors || 0 }}</div>
-              <div style="font-size: 12px; color: #909399">
+              <div style="font-size: 12px; color: var(--text-placeholder)">
                 已交卷：{{ scope.row.submitted_count || 0 }} | 已批改：{{
                   scope.row.graded_count || 0
                 }}
@@ -857,13 +856,13 @@ function getQuestionTypeTag(type) {
 .header-left h1 {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-primary);
   margin: 0;
 }
 
 .header-left p {
   font-size: 14px;
-  color: #999;
+  color: var(--text-placeholder);
   margin: 8px 0 0;
 }
 
@@ -891,7 +890,7 @@ function getQuestionTypeTag(type) {
 
 .field-hint {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-placeholder);
   margin-top: 4px;
 }
 
@@ -916,7 +915,7 @@ function getQuestionTypeTag(type) {
 .question-header {
   margin-bottom: 16px;
   font-weight: 500;
-  color: #606266;
+  color: var(--text-regular);
 }
 
 .question-form {
@@ -974,12 +973,12 @@ function getQuestionTypeTag(type) {
 }
 
 .empty-icon {
-  color: #ccc;
+  color: var(--border-strong);
   margin-bottom: 16px;
 }
 
 .empty-state p {
-  color: #999;
+  color: var(--text-placeholder);
   margin-bottom: 16px;
 }
 
@@ -988,12 +987,12 @@ function getQuestionTypeTag(type) {
   align-items: baseline;
   margin-bottom: 16px;
   padding: 12px 16px;
-  background: #f5f7fa;
+  background: var(--page-bg);
   border-radius: 8px;
 }
 
 .summary-label {
-  color: #666;
+  color: var(--text-secondary);
   font-size: 14px;
   margin-right: 8px;
 }
@@ -1001,11 +1000,11 @@ function getQuestionTypeTag(type) {
 .summary-value {
   font-size: 28px;
   font-weight: 600;
-  color: #409eff;
+  color: var(--brand-600);
 }
 
 .summary-unit {
-  color: #666;
+  color: var(--text-secondary);
   margin-left: 4px;
 }
 
@@ -1015,7 +1014,7 @@ function getQuestionTypeTag(type) {
   gap: 12px;
   margin-top: 30px;
   padding-top: 20px;
-  border-top: 1px solid #f0f0f0;
+  border-top: 1px solid var(--border);
 }
 
 .preview-section {
@@ -1032,7 +1031,7 @@ function getQuestionTypeTag(type) {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .preview-card {
@@ -1052,7 +1051,7 @@ function getQuestionTypeTag(type) {
 }
 
 .preview-label {
-  color: #999;
+  color: var(--text-placeholder);
   margin-right: 8px;
   min-width: 100px;
 }
@@ -1060,7 +1059,7 @@ function getQuestionTypeTag(type) {
 /* 试卷预览对话框样式 */
 .paper-header {
   padding: 20px;
-  background: linear-gradient(135deg, #409eff 0%, #67c23a 100%);
+  background: linear-gradient(135deg, var(--brand-600) 0%, var(--success) 100%);
   border-radius: 8px;
   margin-bottom: 24px;
   color: #fff;
@@ -1106,12 +1105,12 @@ function getQuestionTypeTag(type) {
   align-items: center;
   margin-bottom: 16px;
   padding-bottom: 10px;
-  border-bottom: 2px solid #e4e7ed;
+  border-bottom: 2px solid var(--border);
 }
 
 .group-info {
   margin-left: 12px;
-  color: #606266;
+  color: var(--text-regular);
   font-size: 14px;
 }
 
@@ -1119,14 +1118,14 @@ function getQuestionTypeTag(type) {
   display: flex;
   margin-bottom: 20px;
   padding: 16px;
-  background: #fafafa;
+  background: var(--surface-muted);
   border-radius: 8px;
 }
 
 .question-number {
   font-weight: bold;
   font-size: 16px;
-  color: #409eff;
+  color: var(--brand-600);
   min-width: 30px;
   text-align: right;
   margin-right: 12px;
@@ -1138,14 +1137,14 @@ function getQuestionTypeTag(type) {
 
 .question-text {
   font-size: 15px;
-  color: #303133;
+  color: var(--text-primary);
   line-height: 1.8;
   margin-bottom: 8px;
 }
 
 .question-score-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--text-placeholder);
   margin-bottom: 16px;
   display: block;
 }
@@ -1166,12 +1165,12 @@ function getQuestionTypeTag(type) {
 
 .option-label {
   font-weight: bold;
-  color: #409eff;
+  color: var(--brand-600);
   min-width: 24px;
 }
 
 .option-content {
-  color: #606266;
+  color: var(--text-regular);
 }
 
 .essay-area {
@@ -1180,7 +1179,7 @@ function getQuestionTypeTag(type) {
 
 .essay-label {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-regular);
   margin-bottom: 8px;
 }
 
@@ -1198,7 +1197,7 @@ function getQuestionTypeTag(type) {
 
 .analysis-content {
   font-size: 14px;
-  color: #67c23a;
+  color: var(--success);
   line-height: 1.8;
 }
 
@@ -1211,7 +1210,7 @@ function getQuestionTypeTag(type) {
 
 .preview-total {
   font-size: 14px;
-  color: #606266;
+  color: var(--text-regular);
 }
 
 /* 滚动条样式 */
@@ -1220,7 +1219,7 @@ function getQuestionTypeTag(type) {
 }
 
 .paper-content::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: var(--surface-muted);
   border-radius: 3px;
 }
 

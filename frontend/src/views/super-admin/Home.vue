@@ -1,14 +1,13 @@
 <template>
   <div class="super-admin-home app-page">
     <PageHeader
-      eyebrow="ADMINISTRATION / WORKSPACE"
       title="管理工作台"
-      description="从基础资料到成绩归档，集中处理辅导员考试的各项管理事务。"
+      description="从基础资料到成绩查询，集中处理辅导员考试的各项管理事务。"
     />
 
     <section class="workspace-intro surface-panel">
       <div class="intro-copy">
-        <span class="intro-kicker">学院档案室</span>
+        <span class="intro-kicker">考务运营</span>
         <h2>让每一步考务工作清晰可循</h2>
         <p>按工作流程进入对应模块。所有数据均来自当前系统，不在工作台展示无依据的汇总数字。</p>
         <router-link class="primary-entry" to="/super-admin/setexam">
@@ -33,7 +32,7 @@
         </div>
       </div>
 
-      <div class="function-grid" :class="{ 'function-grid--two': group.items.length === 2 }">
+      <div class="function-grid">
         <router-link v-for="item in group.items" :key="item.path" :to="item.path" class="function-card">
           <div class="function-card__top">
             <span class="card-icon"><el-icon :size="23"><component :is="item.icon" /></el-icon></span>
@@ -51,7 +50,7 @@
 
     <footer class="workspace-note">
       <el-icon :size="17"><InfoFilled /></el-icon>
-      <span>进行删除、发布成绩或数据导入前，请核对考试与文件信息；相关操作以各页面确认提示为准。</span>
+      <span>进行删除、发布成绩或基础数据导入前，请核对考试与文件信息；相关操作以各页面确认提示为准。</span>
     </footer>
   </div>
 </template>
@@ -60,7 +59,7 @@
 import { ArrowRight, DocumentAdd, DocumentChecked, InfoFilled, Monitor, Search, Setting, UploadFilled } from '@element-plus/icons-vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 
-const workflow = ['准备基础数据', '维护题目资源', '创建考试配置', '核查考试过程', '查询并归档成绩']
+const workflow = ['准备基础数据', '维护题目资源', '创建考试配置', '核查考试过程', '查询并发布成绩']
 
 const functionGroups = [
   {
@@ -96,7 +95,7 @@ const functionGroups = [
         path: '/super-admin/inquire',
         title: '成绩查询',
         description: '按考试与考生检索成绩，查看交卷和批改状态，并导出成绩表。',
-        tag: '成绩档案',
+        tag: '成绩查询',
         action: '查询成绩',
         icon: Search,
       },
@@ -117,9 +116,9 @@ const functionGroups = [
       },
       {
         path: '/super-admin/import-database',
-        title: '数据导入',
+        title: '基础数据导入',
         description: '通过 Excel 导入辅导员、学生信息，或更新心理关注名单标记。',
-        tag: '资料入库',
+        tag: '资料准备',
         action: '导入资料',
         icon: UploadFilled,
       },
@@ -141,9 +140,9 @@ const functionGroups = [
   overflow: hidden;
   margin-bottom: 36px;
   padding: clamp(26px, 4vw, 42px);
-  background: var(--ink-900);
-  border-color: var(--ink-900);
-  color: #fffaf2;
+  background: linear-gradient(130deg, var(--brand-800) 0%, var(--brand-950) 100%);
+  border-color: transparent;
+  color: #ffffff;
 }
 
 .workspace-intro::after {
@@ -164,7 +163,7 @@ const functionGroups = [
 }
 
 .intro-kicker {
-  color: #dfa08f;
+  color: #bfe6fb;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -182,7 +181,7 @@ const functionGroups = [
 .intro-copy p {
   max-width: 600px;
   margin-bottom: 24px;
-  color: rgba(255, 250, 242, 0.62);
+  color: rgba(226, 241, 252, 0.76);
   font-size: 13px;
   line-height: 1.85;
 }
@@ -193,15 +192,16 @@ const functionGroups = [
   align-items: center;
   gap: 20px;
   padding: 8px 15px;
-  color: #fffaf4;
-  background: var(--accent);
+  color: var(--brand-800);
+  background: #ffffff;
   border-radius: 7px;
   font-size: 13px;
   font-weight: 600;
 }
 
 .primary-entry:hover {
-  background: var(--accent-dark);
+  background: var(--brand-50);
+  color: var(--brand-900);
 }
 
 .workflow-list {
@@ -228,13 +228,13 @@ const functionGroups = [
 }
 
 .workflow-list span {
-  color: #d7927f;
+  color: #9fd3f0;
   font-family: var(--font-display);
   font-size: 11px;
 }
 
 .workflow-list strong {
-  color: rgba(255, 250, 242, 0.8);
+  color: rgba(226, 241, 252, 0.86);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.04em;
@@ -277,10 +277,6 @@ const functionGroups = [
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-}
-
-.function-grid--two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .function-card {

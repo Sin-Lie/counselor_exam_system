@@ -6,7 +6,7 @@
         <AppBrand compact />
         <div>
           <strong>我的收藏</strong>
-          <span>REVIEW ARCHIVE</span>
+          <span>温习与复盘</span>
         </div>
       </div>
       <div class="nav-header">
@@ -52,7 +52,7 @@
           <el-option label="按时间倒序" value="time_desc" />
           <el-option label="按时间正序" value="time_asc" />
         </el-select>
-        <el-button type="danger" icon="Delete" @click="handleClearCollection" class="clear-btn">
+        <el-button type="danger" plain icon="Delete" @click="handleClearCollection" class="clear-btn">
           一键清空
         </el-button>
         <el-button type="primary" icon="ArrowLeft" @click="handleExit" class="exit-btn">
@@ -107,11 +107,12 @@
           >
             下一题
           </el-button>
-          <el-button type="success" icon="Eye" @click="toggleShowAnswer" class="show-answer-btn">
+          <el-button type="primary" plain icon="Eye" @click="toggleShowAnswer" class="show-answer-btn">
             {{ showAnswer ? '隐藏答案' : '显示答案' }}
           </el-button>
           <el-button
-            type="warning"
+            type="danger"
+            plain
             icon="StarOff"
             @click="handleRemoveCollection"
             class="remove-btn"
@@ -124,7 +125,7 @@
       <!-- 空状态 -->
       <div class="empty-state" v-else>
         <div class="empty-icon">
-          <el-icon name="Collection" :size="48" />
+          <el-icon :size="38"><Collection /></el-icon>
         </div>
         <p>暂无收藏的题目</p>
         <p class="empty-hint">在练习时点击题目旁的收藏按钮可以收藏题目</p>
@@ -139,6 +140,7 @@ import { useRouter } from 'vue-router' // 引入Vue Router
 import { ElMessage, ElIcon, ElMessageBox } from 'element-plus' // 引入Element Plus组件
 import { getCollectionList, removeCollection, clearCollection } from '@/api/practice' // 引入收藏相关API
 import AppBrand from '@/components/ui/AppBrand.vue'
+import { Collection } from '@element-plus/icons-vue'
 
 const router = useRouter() // 获取路由导航实例
 
@@ -395,338 +397,164 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/**
- * 收藏夹页面样式
- */
+/* 统一校园蓝视觉，同时保留左右双栏的温习方式。 */
 .collection-page {
-  display: flex; /* 弹性布局 */
-  width: 100vw; /* 宽度100%视口 */
-  height: 100vh; /* 高度100%视口 */
-  overflow: hidden; /* 溢出隐藏 */
-  background: #f5f7fa; /* 淡灰色背景 */
-}
-
-/* ==================== 左侧题目导航栏 ==================== */
-.question-nav {
-  width: 280px; /* 固定宽度280px */
-  height: 100vh; /* 高度100%视口 */
-  background: white; /* 白色背景 */
-  border-right: 1px solid #e0e0e0; /* 右侧边框 */
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直方向排列 */
-}
-
-/* 导航头部 */
-.nav-header {
-  padding: 20px; /* 内边距20px */
-  border-bottom: 1px solid #e0e0e0; /* 底部边框 */
-  background: #409eff; /* 蓝色背景 */
-  display: flex; /* 弹性布局 */
-  justify-content: space-between; /* 左右分散对齐 */
-  align-items: center; /* 垂直居中对齐 */
-}
-
-.nav-header h3 {
-  margin: 0; /* 清除默认外边距 */
-  font-size: 16px; /* 字号16px */
-  font-weight: bold; /* 加粗 */
-  color: white; /* 白色文字 */
-}
-
-.total-count {
-  font-size: 12px; /* 字号12px */
-  color: rgba(255, 255, 255, 0.8); /* 半透明白色 */
-  background: rgba(255, 255, 255, 0.2); /* 半透明背景 */
-  padding: 4px 10px; /* 内边距 */
-  border-radius: 10px; /* 圆角 */
-}
-
-/* 题目列表 */
-.question-list {
-  flex: 1; /* 占据剩余空间 */
-  overflow-y: auto; /* 垂直滚动 */
-  padding: 10px; /* 内边距10px */
-}
-
-/* 题目项 */
-.question-item {
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直排列 */
-  padding: 12px 16px; /* 内边距 */
-  margin-bottom: 8px; /* 下方外边距8px */
-  background: #f8f9fa; /* 淡灰色背景 */
-  border-radius: 6px; /* 圆角6px */
-  cursor: pointer; /* 鼠标指针 */
-  transition: all 0.3s; /* 过渡效果 */
-  border-left: 3px solid transparent; /* 左侧边框透明 */
-}
-
-.question-item:hover {
-  background: #e6f7ff; /* 悬停时浅蓝色背景 */
-}
-
-.question-item.active {
-  background: #e6f7ff; /* 激活时浅蓝色背景 */
-  border-left-color: #409eff; /* 左侧蓝色边框 */
-}
-
-/* 题目编号 */
-.question-number {
-  width: 24px; /* 宽度24px */
-  height: 24px; /* 高度24px */
-  line-height: 24px; /* 行高24px */
-  text-align: center; /* 文本居中 */
-  background: #409eff; /* 蓝色背景 */
-  color: white; /* 白色文字 */
-  border-radius: 50%; /* 圆形 */
-  font-size: 12px; /* 字号12px */
-  font-weight: bold; /* 加粗 */
-  margin-bottom: 8px; /* 下方外边距8px */
-}
-
-.question-item.active .question-number {
-  background: #67c23a; /* 激活时绿色背景 */
-}
-
-/* 学生姓名 */
-.student-name {
-  font-size: 13px; /* 字号13px */
-  color: #409eff; /* 蓝色文字 */
-  font-weight: 500; /* 中等粗细 */
-  margin-bottom: 4px; /* 下方外边距4px */
-}
-
-/* 题目预览 */
-.question-preview {
-  font-size: 12px; /* 字号12px */
-  color: #666; /* 灰色文字 */
-  overflow: hidden; /* 溢出隐藏 */
-  text-overflow: ellipsis; /* 省略号 */
-  white-space: nowrap; /* 不换行 */
-}
-
-/* 空列表 */
-.empty-list {
-  text-align: center; /* 文本居中 */
-  padding: 40px 20px; /* 内边距 */
-  color: #999; /* 浅灰色文字 */
-}
-
-/* 分页组件 */
-.pagination-wrapper {
-  padding: 10px; /* 内边距10px */
-  border-top: 1px solid #e0e0e0; /* 顶部边框 */
-}
-
-.pagination-wrapper .el-pagination {
-  text-align: center; /* 居中对齐 */
-}
-
-/* ==================== 右侧题目内容区 ==================== */
-.question-content {
-  flex: 1; /* 占据剩余空间 */
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直方向排列 */
-  padding: 20px; /* 内边距20px */
-  overflow-y: auto; /* 垂直滚动 */
-}
-
-/* 顶部工具栏 */
-.toolbar {
-  display: flex; /* 弹性布局 */
-  justify-content: flex-end; /* 右对齐 */
-  align-items: center; /* 垂直居中对齐 */
-  gap: 12px; /* 间距12px */
-  margin-bottom: 20px; /* 下方外边距20px */
-}
-
-/* 一键清空按钮 */
-.clear-btn {
-  padding: 8px 20px; /* 内边距 */
-  font-size: 14px; /* 字号14px */
-}
-
-/* 退出按钮 */
-.exit-btn {
-  padding: 8px 20px; /* 内边距 */
-  font-size: 14px; /* 字号14px */
-}
-
-/* 题目显示区域 */
-.question-area {
-  flex: 1; /* 占据剩余空间 */
-  background: white; /* 白色背景 */
-  border-radius: 8px; /* 圆角8px */
-  padding: 30px; /* 内边距30px */
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08); /* 阴影效果 */
-}
-
-/* 题目头部 */
-.question-header {
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中对齐 */
-  gap: 12px; /* 间距12px */
-  margin-bottom: 20px; /* 下方外边距20px */
-}
-
-.student-tag {
-  display: inline-block; /* 行内块 */
-  padding: 4px 12px; /* 内边距 */
-  background: #e6f7ff; /* 浅蓝色背景 */
-  color: #1890ff; /* 蓝色文字 */
-  border-radius: 4px; /* 圆角4px */
-  font-size: 12px; /* 字号12px */
-  font-weight: bold; /* 加粗 */
-}
-
-.create-time {
-  font-size: 12px; /* 字号12px */
-  color: #999; /* 灰色文字 */
-}
-
-/* 题目主体 */
-.question-body {
-  margin-bottom: 30px; /* 下方外边距30px */
-}
-
-/* 题目文本 */
-.question-text {
-  font-size: 16px; /* 字号16px */
-  color: #333; /* 深灰色文字 */
-  line-height: 1.8; /* 行高1.8 */
-  margin-bottom: 20px; /* 下方外边距20px */
-}
-
-/* 答案区域 */
-.answer-section {
-  display: inline-block; /* 行内块 */
-  padding: 10px 20px; /* 内边距 */
-  background: #f6ffed; /* 浅绿色背景 */
-  border: 1px solid #b7eb8f; /* 绿色边框 */
-  border-radius: 4px; /* 圆角4px */
-  margin-bottom: 20px; /* 下方外边距20px */
-}
-
-.answer-label {
-  font-size: 14px; /* 字号14px */
-  color: #52c41a; /* 绿色文字 */
-  font-weight: bold; /* 加粗 */
-}
-
-.answer-value {
-  font-size: 16px; /* 字号16px */
-  color: #52c41a; /* 绿色文字 */
-  font-weight: bold; /* 加粗 */
-  margin-left: 5px; /* 左侧外边距5px */
-}
-
-/* 选项列表 */
-.options-list {
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直方向排列 */
-  gap: 12px; /* 间距12px */
-}
-
-/* 选项项 */
-.option-item {
-  display: flex; /* 弹性布局 */
-  align-items: flex-start; /* 顶部对齐 */
-  padding: 12px 16px; /* 内边距 */
-  background: #f8f9fa; /* 淡灰色背景 */
-  border-radius: 6px; /* 圆角6px */
-  transition: all 0.3s; /* 过渡效果 */
-}
-
-.option-item:hover {
-  background: #e0e0e0; /* 悬停时灰色背景 */
-}
-
-.option-item.correct-answer {
-  background: #f6ffed; /* 正确答案浅绿色背景 */
-  border: 1px solid #b7eb8f; /* 绿色边框 */
-}
-
-/* 选项标签 */
-.option-label {
-  font-size: 14px; /* 字号14px */
-  font-weight: bold; /* 加粗 */
-  color: #333; /* 深灰色文字 */
-  margin-right: 10px; /* 右侧外边距10px */
-  min-width: 24px; /* 最小宽度24px */
-}
-
-/* 选项内容 */
-.option-content {
-  font-size: 14px; /* 字号14px */
-  color: #333; /* 深灰色文字 */
-  line-height: 1.6; /* 行高1.6 */
-}
-
-/* 操作按钮 */
-.action-buttons {
-  display: flex; /* 弹性布局 */
-  gap: 12px; /* 间距12px */
-  justify-content: center; /* 水平居中 */
-  padding-top: 20px; /* 上方内边距20px */
-  border-top: 1px solid #e0e0e0; /* 顶部边框 */
-}
-
-.action-buttons .el-button {
-  padding: 10px 24px; /* 内边距 */
-  font-size: 14px; /* 字号14px */
-}
-
-/* 空状态 */
-.empty-state {
-  flex: 1; /* 占据剩余空间 */
-  display: flex; /* 弹性布局 */
-  flex-direction: column; /* 垂直方向排列 */
-  align-items: center; /* 水平居中 */
-  justify-content: center; /* 垂直居中 */
-  background: white; /* 白色背景 */
-  border-radius: 8px; /* 圆角8px */
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08); /* 阴影效果 */
-}
-
-.empty-icon {
-  color: #ccc; /* 灰色图标 */
-  margin-bottom: 20px; /* 下方外边距20px */
-}
-
-.empty-state p {
-  margin: 0 0 10px 0; /* 外边距 */
-  font-size: 16px; /* 字号16px */
-  color: #666; /* 灰色文字 */
-}
-
-.empty-hint {
-  font-size: 14px !important; /* 字号14px */
-  color: #999 !important; /* 浅灰色文字 */
-}
-
-/* ==================== 响应式设计 ==================== */
-@media (max-width: 768px) {
-  .question-nav {
-    width: 200px; /* 小屏幕时宽度200px */
-  }
-
-  .question-area {
-    padding: 20px; /* 小屏幕时内边距20px */
-  }
-
-  .action-buttons {
-    flex-direction: column; /* 垂直排列 */
-    align-items: stretch; /* 拉伸 */
-  }
-}
-
-/* 统一档案室视觉，同时保留左右双栏的温习方式。 */
-.collection-page {
+  display: flex;
   width: 100%;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
   background: var(--paper);
+}
+
+/* 布局骨架 */
+.question-list {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.question-item {
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.question-number {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 8px;
+  color: #ffffff;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  place-items: center;
+}
+
+.student-name {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.question-preview {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-list {
+  padding: 32px 16px;
+  color: var(--text-placeholder);
+  font-size: 13px;
+  text-align: center;
+}
+
+.pagination-wrapper {
+  padding: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.question-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.question-area {
+  flex: 1;
+  padding: clamp(20px, 2.6vw, 30px);
+}
+
+.question-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.student-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.create-time {
+  font-size: 12px;
+}
+
+.question-body {
+  margin-bottom: 26px;
+}
+
+.question-text {
+  margin: 0 0 20px;
+}
+
+.answer-section {
+  display: inline-block;
+  margin-bottom: 20px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+.answer-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.answer-value {
+  margin-left: 5px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.option-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 12px 16px;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.option-label {
+  min-width: 26px;
+  margin-right: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.option-content {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
 
 .collection-brand {
@@ -758,8 +586,12 @@ onMounted(() => {
 }
 
 .question-nav {
+  display: flex;
   width: 296px;
   height: 100%;
+  flex: 0 0 296px;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--surface);
   border-right: 1px solid var(--line);
 }
@@ -779,7 +611,7 @@ onMounted(() => {
 .total-count {
   color: var(--accent);
   background: var(--accent-soft);
-  border: 1px solid #ecd2c9;
+  border: 1px solid var(--brand-200);
 }
 
 .question-item {
@@ -792,13 +624,13 @@ onMounted(() => {
 }
 
 .question-item:hover {
-  background: #fbf6ef;
+  background: var(--brand-50);
   border-color: var(--line);
 }
 
 .question-item.active {
   background: var(--accent-soft);
-  border-color: #ecd2c9;
+  border-color: var(--brand-200);
   border-left-color: var(--accent);
 }
 
@@ -823,7 +655,10 @@ onMounted(() => {
 }
 
 .question-content {
+  min-width: 0;
+  flex: 1;
   padding: clamp(16px, 3vw, 30px);
+  overflow-y: auto;
   background: var(--paper);
 }
 
@@ -833,6 +668,41 @@ onMounted(() => {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
+}
+
+.empty-state {
+  display: flex;
+  min-height: 420px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty-icon {
+  display: grid;
+  width: 84px;
+  height: 84px;
+  margin-bottom: 18px;
+  color: var(--brand-600);
+  background: var(--brand-50);
+  border: 1px solid var(--brand-100);
+  border-radius: 50%;
+  place-items: center;
+}
+
+.empty-state > p {
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.empty-state .empty-hint {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .toolbar {
@@ -847,7 +717,7 @@ onMounted(() => {
 .student-tag {
   color: var(--accent);
   background: var(--accent-soft);
-  border: 1px solid #ecd2c9;
+  border: 1px solid var(--brand-200);
 }
 
 .create-time {
@@ -863,7 +733,7 @@ onMounted(() => {
 
 .answer-section {
   background: var(--jade-soft);
-  border-color: #cfe2da;
+  border-color: #c9e5db;
 }
 
 .answer-label,
@@ -884,7 +754,7 @@ onMounted(() => {
 
 .option-item.correct-answer {
   background: var(--jade-soft);
-  border-color: #cfe2da;
+  border-color: #c9e5db;
 }
 
 .option-label,
@@ -935,6 +805,23 @@ onMounted(() => {
   .question-item {
     min-width: 170px;
     margin-bottom: 0;
+  }
+
+  .toolbar > :deep(.el-select) {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .toolbar :deep(.el-button) {
+    flex: 1 1 0;
+  }
+
+  .toolbar :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+
+  .action-buttons :deep(.el-button) {
+    margin-left: 0;
   }
 
   .question-content {

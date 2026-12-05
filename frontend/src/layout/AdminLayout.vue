@@ -12,7 +12,7 @@
         <AppBrand :inverse="true" :compact="sidebarCompact" />
       </div>
 
-      <div class="nav-caption">{{ sidebarCompact ? '导航' : '工作档案' }}</div>
+      <div class="nav-caption">{{ sidebarCompact ? '导航' : '功能导航' }}</div>
       <el-menu
         :default-active="activeMenu"
         :collapse="sidebarCompact"
@@ -22,7 +22,7 @@
       >
         <el-menu-item index="/admin/correct-list">
           <el-icon><Edit /></el-icon>
-          <template #title>批改管理</template>
+          <template #title>阅卷管理</template>
         </el-menu-item>
         <el-menu-item index="/admin/statistics">
           <el-icon><DataAnalysis /></el-icon>
@@ -50,8 +50,8 @@
         <div v-if="!sidebarCompact" class="archive-note">
           <span class="archive-note__mark">档</span>
           <div>
-            <strong>考试业务档案</strong>
-            <span>规范留痕 · 有序归档</span>
+            <strong>考务管理</strong>
+            <span>规范留痕 · 有序管理</span>
           </div>
         </div>
         <button
@@ -99,7 +99,6 @@
             <el-icon><Menu /></el-icon>
           </button>
           <div class="context-copy">
-            <span class="context-kicker">ADMINISTRATION</span>
             <el-breadcrumb separator="/" class="admin-breadcrumb">
               <el-breadcrumb-item :to="{ path: '/admin' }">管理中心</el-breadcrumb-item>
               <el-breadcrumb-item v-if="route.meta.title && route.meta.title !== '首页'">
@@ -241,8 +240,8 @@ async function handleCommand(command) {
   width: var(--admin-sidebar);
   flex-direction: column;
   overflow: hidden;
-  color: #f8f5ed;
-  background: var(--ink-950);
+  color: #f6fbff;
+  background: linear-gradient(180deg, var(--brand-900) 0%, var(--brand-950) 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
   transition: width 240ms var(--ease-out), transform 240ms var(--ease-out);
 }
@@ -280,10 +279,10 @@ async function handleCommand(command) {
   min-height: 48px;
   padding: 24px 26px 10px;
   overflow: hidden;
-  color: rgba(255, 253, 248, 0.42);
+  color: rgba(226, 241, 252, 0.48);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.18em;
   white-space: nowrap;
 }
 
@@ -311,7 +310,7 @@ async function handleCommand(command) {
   height: 48px;
   margin: 4px 0;
   padding: 0 14px !important;
-  color: rgba(255, 253, 248, 0.68);
+  color: rgba(226, 241, 252, 0.72);
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   font-size: 14px;
@@ -319,19 +318,19 @@ async function handleCommand(command) {
 }
 
 .admin-menu :deep(.el-menu-item .el-icon) {
-  color: rgba(255, 253, 248, 0.48);
+  color: rgba(190, 223, 243, 0.62);
   font-size: 18px;
 }
 
 .admin-menu :deep(.el-menu-item:hover) {
-  color: #fffdf8;
-  background: rgba(255, 255, 255, 0.055);
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .admin-menu :deep(.el-menu-item.is-active) {
-  color: #fffdf8;
-  background: rgba(184, 81, 62, 0.2);
-  border-color: rgba(224, 151, 134, 0.18);
+  color: #ffffff;
+  background: rgba(59, 155, 213, 0.26);
+  border-color: rgba(139, 197, 231, 0.24);
 }
 
 .admin-menu :deep(.el-menu-item.is-active::before) {
@@ -339,13 +338,13 @@ async function handleCommand(command) {
   left: -13px;
   width: 3px;
   height: 22px;
-  background: #d78470;
+  background: var(--brand-200);
   border-radius: 0 2px 2px 0;
   content: '';
 }
 
 .admin-menu :deep(.el-menu-item.is-active .el-icon) {
-  color: #e4a291;
+  color: #eaf6ff;
 }
 
 .admin-menu.el-menu--collapse {
@@ -379,10 +378,11 @@ async function handleCommand(command) {
   height: 30px;
   flex: 0 0 auto;
   place-items: center;
-  color: #deb3a5;
-  border: 1px solid rgba(222, 179, 165, 0.35);
+  color: #d7eefa;
+  border: 1px solid rgba(187, 221, 242, 0.34);
   border-radius: 4px;
   font-family: var(--font-display);
+  font-weight: 600;
 }
 
 .archive-note div {
@@ -392,13 +392,13 @@ async function handleCommand(command) {
 }
 
 .archive-note strong {
-  color: rgba(255, 253, 248, 0.76);
+  color: rgba(236, 247, 253, 0.86);
   font-size: 12px;
   font-weight: 600;
 }
 
 .archive-note div span {
-  color: rgba(255, 253, 248, 0.36);
+  color: rgba(206, 231, 246, 0.52);
   font-size: 10px;
   letter-spacing: 0.06em;
 }
@@ -410,16 +410,16 @@ async function handleCommand(command) {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: rgba(255, 253, 248, 0.54);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: rgba(213, 236, 250, 0.62);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 12px;
 }
 
 .collapse-button:hover {
-  color: #fffdf8;
+  color: #ffffff;
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -445,8 +445,8 @@ async function handleCommand(command) {
   justify-content: space-between;
   gap: 20px;
   padding: 0 30px;
-  background: rgba(255, 254, 251, 0.96);
-  border-bottom: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom: 1px solid var(--border);
 }
 
 .topbar-context,
@@ -462,16 +462,6 @@ async function handleCommand(command) {
 
 .context-copy {
   min-width: 0;
-}
-
-.context-kicker {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--ink-500);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  line-height: 1.2;
 }
 
 .admin-breadcrumb {
@@ -506,10 +496,11 @@ async function handleCommand(command) {
 
 .user-avatar {
   flex: 0 0 auto;
-  color: #fffaf2;
-  background: var(--ink-800);
+  color: #ffffff;
+  background: linear-gradient(150deg, var(--brand-600), var(--brand-800));
   font-family: var(--font-display);
   font-size: 15px;
+  font-weight: 600;
 }
 
 .user-copy {
@@ -596,7 +587,7 @@ async function handleCommand(command) {
     z-index: 35;
     inset: 0;
     display: block;
-    background: rgba(12, 27, 34, 0.5);
+    background: rgba(15, 53, 86, 0.46);
     border: 0;
     backdrop-filter: blur(2px);
   }
@@ -616,7 +607,6 @@ async function handleCommand(command) {
     padding: 0 12px;
   }
 
-  .context-kicker,
   .user-copy,
   .user-chevron {
     display: none;

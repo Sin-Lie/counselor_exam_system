@@ -1,7 +1,6 @@
 <template>
   <div class="question-manage-page app-page">
     <PageHeader
-      eyebrow="QUESTION LIBRARY"
       title="题库管理"
       description="维护题干模板、参数字段与解析，管理题目的启用状态。"
     >
@@ -398,13 +397,13 @@ function getTypeTagType(type) {
 .header-left h1 {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-primary);
   margin: 0;
 }
 
 .header-left p {
   font-size: 14px;
-  color: #999;
+  color: var(--text-placeholder);
   margin: 8px 0 0;
 }
 
@@ -456,7 +455,7 @@ function getTypeTagType(type) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #999;
+  color: var(--text-placeholder);
 }
 
 .pagination-wrapper {
@@ -467,7 +466,7 @@ function getTypeTagType(type) {
 
 .tip-text {
   font-size: 12px;
-  color: #999;
+  color: var(--text-placeholder);
   margin-top: 8px;
 }
 </style>

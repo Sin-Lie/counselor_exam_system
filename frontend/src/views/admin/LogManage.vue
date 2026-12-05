@@ -1,7 +1,6 @@
 <template>
   <div class="app-page manage-page">
     <PageHeader
-      eyebrow="ACTIVITY RECORDS"
       title="日志管理"
       description="集中查阅登录、考试异常、切屏与批改记录，为业务追溯保留完整线索。"
     />

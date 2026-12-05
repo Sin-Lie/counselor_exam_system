@@ -390,7 +390,7 @@ defineExpose({ reset })
   gap: 10px; /* 子元素之间10px间距 */
   margin-bottom: 16px; /* 底部外边距16px */
   padding-bottom: 12px; /* 底部内边距12px */
-  border-bottom: 1px solid #eee; /* 底部边框 */
+  border-bottom: 1px solid var(--border); /* 底部边框 */
 }
 
 .type-tag {
@@ -398,7 +398,7 @@ defineExpose({ reset })
 }
 
 .question-score {
-  color: #909399; /* 灰色文字 */
+  color: var(--text-placeholder); /* 灰色文字 */
   font-size: 14px; /* 字号14px */
 }
 
@@ -418,13 +418,13 @@ defineExpose({ reset })
 }
 
 .question-number {
-  color: #409eff; /* 蓝色编号 */
+  color: var(--brand-600); /* 蓝色编号 */
   font-weight: 600; /* 粗体 */
   margin-right: 8px; /* 右侧外边距8px */
 }
 
 .question-text {
-  color: #303133; /* 深灰色文字 */
+  color: var(--text-primary); /* 深灰色文字 */
 }
 
 /* ==================== 选项样式 ==================== */
@@ -438,7 +438,7 @@ defineExpose({ reset })
   display: flex; /* 弹性布局 */
   align-items: center; /* 垂直居中对齐 */
   padding: 12px 16px; /* 内边距：上下12px，左右16px */
-  border: 1px solid #dcdfe6; /* 边框 */
+  border: 1px solid var(--border-strong); /* 边框 */
   border-radius: 6px; /* 圆角6px */
   cursor: pointer; /* 鼠标指针 */
   transition: all 0.2s; /* 过渡效果 */
@@ -446,53 +446,53 @@ defineExpose({ reset })
 }
 
 .option-item:hover {
-  border-color: #409eff; /* 悬停时蓝色边框 */
-  background-color: #ecf5ff; /* 悬停时浅蓝背景 */
+  border-color: var(--brand-600); /* 悬停时蓝色边框 */
+  background-color: var(--brand-50); /* 悬停时浅蓝背景 */
 }
 
 .option-item.selected {
-  border-color: #409eff; /* 选中时蓝色边框 */
-  background-color: #ecf5ff; /* 选中时浅蓝背景 */
+  border-color: var(--brand-600); /* 选中时蓝色边框 */
+  background-color: var(--brand-50); /* 选中时浅蓝背景 */
 }
 
 .option-item.correct {
-  border-color: #67c23a; /* 正确时绿色边框 */
-  background-color: #f0f9eb; /* 正确时浅绿背景 */
+  border-color: var(--success); /* 正确时绿色边框 */
+  background-color: var(--success-soft); /* 正确时浅绿背景 */
 }
 
 .option-item.selected.correct {
-  border-color: #67c23a; /* 同时选中和正确时绿色边框 */
-  background-color: #f0f9eb; /* 同时选中和正确时浅绿背景 */
+  border-color: var(--success); /* 同时选中和正确时绿色边框 */
+  background-color: var(--success-soft); /* 同时选中和正确时浅绿背景 */
 }
 
 .option-item.incorrect {
-  border-color: #f56c6c; /* 错误时红色边框 */
-  background-color: #fef0f0; /* 错误时浅红背景 */
+  border-color: var(--danger); /* 错误时红色边框 */
+  background-color: var(--danger-soft); /* 错误时浅红背景 */
 }
 
 .option-item.selected.incorrect {
-  border-color: #f56c6c; /* 同时选中和错误时红色边框 */
-  background-color: #fef0f0; /* 同时选中和错误时浅红背景 */
+  border-color: var(--danger); /* 同时选中和错误时红色边框 */
+  background-color: var(--danger-soft); /* 同时选中和错误时浅红背景 */
 }
 
 .option-key {
   font-weight: 600; /* 粗体 */
-  color: #303133; /* 深灰色 */
+  color: var(--text-primary); /* 深灰色 */
 }
 
 .option-text {
-  color: #606266; /* 中灰色文字 */
+  color: var(--text-regular); /* 中灰色文字 */
 }
 
 .correct-icon {
   margin-left: auto; /* 左侧外边距自动，推到右边 */
-  color: #67c23a; /* 绿色 */
+  color: var(--success); /* 绿色 */
   font-size: 18px; /* 字号18px */
 }
 
 .incorrect-icon {
   margin-left: auto; /* 左侧外边距自动 */
-  color: #f56c6c; /* 红色 */
+  color: var(--danger); /* 红色 */
   font-size: 18px; /* 字号18px */
 }
 
@@ -515,24 +515,24 @@ defineExpose({ reset })
 .answer-tip {
   margin-top: 12px; /* 顶部外边距12px */
   padding: 12px; /* 内边距12px */
-  background-color: #f0f9eb; /* 浅绿背景 */
+  background-color: var(--success-soft); /* 浅绿背景 */
   border-radius: 6px; /* 圆角6px */
   font-size: 14px; /* 字号14px */
 }
 
 .tip-label {
-  color: #67c23a; /* 绿色标签 */
+  color: var(--success); /* 绿色标签 */
   font-weight: 600; /* 粗体 */
 }
 
 .tip-content {
-  color: #606266; /* 中灰色文字 */
+  color: var(--text-regular); /* 中灰色文字 */
 }
 
 /* ==================== 答案解析样式 ==================== */
 .card-footer {
   padding-top: 12px; /* 顶部内边距12px */
-  border-top: 1px solid #eee; /* 顶部边框 */
+  border-top: 1px solid var(--border); /* 顶部边框 */
 }
 
 .explanation {
@@ -541,12 +541,12 @@ defineExpose({ reset })
 }
 
 .explanation-label {
-  color: #e6a23c; /* 橙色标签 */
+  color: var(--warning); /* 橙色标签 */
   font-weight: 600; /* 粗体 */
 }
 
 .explanation-text {
-  color: #606266; /* 中灰色文字 */
+  color: var(--text-regular); /* 中灰色文字 */
 }
 
 /* ==================== 操作按钮样式 ==================== */
@@ -555,10 +555,10 @@ defineExpose({ reset })
   justify-content: flex-end; /* 右对齐 */
   gap: 12px; /* 子元素之间12px间距 */
   padding-top: 16px; /* 顶部内边距16px */
-  border-top: 1px solid #eee; /* 顶部边框 */
+  border-top: 1px solid var(--border); /* 顶部边框 */
 }
 
-/* 与档案室设计系统对齐，保留原有答题状态逻辑。 */
+/* 与校园蓝设计系统对齐，保留原有答题状态逻辑。 */
 .practice-card {
   padding: 0;
   background: transparent;
@@ -603,8 +603,8 @@ defineExpose({ reset })
 }
 
 .option-item:hover {
-  background: #fdf9f5;
-  border-color: #bc9d90;
+  background: var(--brand-50);
+  border-color: var(--brand-200);
 }
 
 .option-item.selected {

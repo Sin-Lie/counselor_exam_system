@@ -138,13 +138,13 @@ onUnmounted(() => {
 
 /* 警告状态样式（剩余时间5-10分钟） */
 .exam-timer.warning {
-  background-color: #e6a23c; /* 橙色背景 */
+  background-color: var(--warning); /* 橙色背景 */
   color: #fff; /* 白色文字 */
 }
 
 /* 危险状态样式（剩余时间少于5分钟） */
 .exam-timer.danger {
-  background-color: #f56c6c; /* 红色背景 */
+  background-color: var(--danger); /* 红色背景 */
   color: #fff; /* 白色文字 */
   animation: pulse 1s infinite; /* 脉动动画效果 */
 }

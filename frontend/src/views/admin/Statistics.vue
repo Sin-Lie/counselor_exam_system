@@ -1,7 +1,6 @@
 <template>
   <div class="app-page statistics-page">
     <PageHeader
-      eyebrow="EXAMINATION REPORT"
       title="考试统计"
       description="按考试汇总参考、成绩与到考情况，为教学复盘提供清晰的数据底稿。"
     >
@@ -26,7 +25,7 @@
         </div>
       </div>
       <el-form :model="form" label-position="top" class="statistics-filter">
-        <el-form-item label="考试档案">
+        <el-form-item label="考试">
           <el-select
             v-model="form.examId"
             :loading="examLoading"
@@ -44,7 +43,7 @@
         </el-form-item>
       </el-form>
       <div v-if="selectedExam" class="selected-file">
-        <span>当前档案</span>
+        <span>当前考试</span>
         <StatusBadge
           :status="badgeStatus(selectedExam.exam_status)"
           :label="examStatusText(selectedExam.exam_status)"
@@ -77,7 +76,6 @@
     <template v-else-if="stats && !permissionDenied">
       <section class="report-heading">
         <div>
-          <span class="report-heading__eyebrow">STATISTICAL ABSTRACT</span>
           <h2>{{ selectedExam?.exam_name || '考试数据摘要' }}</h2>
         </div>
         <span class="report-heading__note">成绩统计摘要</span>
@@ -293,7 +291,7 @@ function badgeStatus(status) {
 
 .permission-alert {
   margin-top: 18px;
-  border: 1px solid #eadbc1;
+  border: 1px solid #f0dcb8;
   border-radius: var(--radius-md);
 }
 
@@ -380,7 +378,7 @@ function badgeStatus(status) {
 .stat-card__seal.is-accent {
   color: var(--accent);
   background: var(--accent-soft);
-  border-color: #ecd2c9;
+  border-color: var(--brand-200);
 }
 
 .stat-card__seal.is-jade {
@@ -392,7 +390,7 @@ function badgeStatus(status) {
 .stat-card__seal.is-amber {
   color: var(--amber);
   background: var(--amber-soft);
-  border-color: #ebdfc9;
+  border-color: #f0dcb8;
 }
 
 .stat-card__value {

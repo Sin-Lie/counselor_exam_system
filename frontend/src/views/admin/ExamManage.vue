@@ -1,7 +1,6 @@
 <template>
   <div class="app-page manage-page">
     <PageHeader
-      eyebrow="EXAMINATION REGISTER"
       title="考试管理"
       description="统一维护考试安排、开放状态与成绩总分，清晰掌握每场考试的生命周期。"
     />
@@ -9,7 +8,7 @@
     <section class="filter-panel surface-panel">
       <div class="filter-title">
         <span class="filter-title__mark">档</span>
-        <div><h2>考试档案</h2><p>按当前状态筛选考试记录</p></div>
+        <div><h2>考试列表</h2><p>按当前状态筛选考试记录</p></div>
       </div>
       <el-form :inline="true" :model="filterForm" class="filter-form" @submit.prevent>
         <el-form-item label="考试状态">
@@ -28,7 +27,7 @@
         <div><h2>考试一览</h2><p>共 {{ pagination.total }} 场考试</p></div>
         <span class="table-heading__note">时间安排以系统记录为准</span>
       </div>
-      <el-table v-loading="loading" :data="exams" element-loading-text="正在读取考试档案" style="width: 100%">
+      <el-table v-loading="loading" :data="exams" element-loading-text="正在加载考试列表" style="width: 100%">
         <el-table-column prop="title" label="考试名称" min-width="220">
           <template #default="{ row }"><strong class="exam-name">{{ row.title || '—' }}</strong></template>
         </el-table-column>
@@ -50,10 +49,10 @@
             <el-button size="small" type="danger" plain @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
-        <template #empty><el-empty description="暂无符合条件的考试档案" :image-size="84" /></template>
+        <template #empty><el-empty description="暂无符合条件的考试" :image-size="84" /></template>
       </el-table>
       <div v-if="pagination.total > 0" class="pagination-bar">
-        <span>考试档案分页</span>
+        <span>考试列表分页</span>
         <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.pageSize" :total="pagination.total" :page-sizes="[10, 20, 50]" layout="total, sizes, prev, pager, next, jumper" @size-change="handleSizeChange" @current-change="handlePageChange" />
       </div>
     </section>
@@ -109,7 +108,7 @@ function badgeStatus(status) { return status === 'ongoing' ? 'normal' : status }
 <style scoped>
 .filter-panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 20px; }
 .filter-title { display: flex; align-items: center; gap: 11px; }
-.filter-title__mark { display: grid; width: 34px; height: 34px; place-items: center; color: var(--accent); background: var(--accent-soft); border: 1px solid #ecd2c9; border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 12px; }
+.filter-title__mark { display: grid; width: 34px; height: 34px; place-items: center; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--brand-200); border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 12px; }
 .filter-title h2, .table-heading h2 { margin: 0; font-family: var(--font-display); font-size: 16px; }
 .filter-title p, .table-heading p { margin: 2px 0 0; color: var(--ink-600); font-size: 11px; }
 .filter-form :deep(.el-form-item) { margin: 0; }

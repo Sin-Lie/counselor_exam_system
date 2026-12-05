@@ -3,7 +3,7 @@
     <header class="review-topbar">
       <AppBrand compact />
       <div class="review-context">
-        <span>SUBJECTIVE REVIEW</span>
+        <span>阅卷管理</span>
         <strong>{{ isModify ? '修改评分' : '主观题批改' }}</strong>
       </div>
       <el-button link @click="handleExit">返回批改列表</el-button>
@@ -14,7 +14,7 @@
     <div class="left-section">
       <!-- 顶部考试信息 -->
       <div class="teacher-info">
-        <h3>{{ isModify ? '修改分数' : '批改详情' }}</h3>
+        <h3>{{ isModify ? '修改分数' : '试卷批改' }}</h3>
         <div class="info-item">
           <span class="label">答题ID：</span>
           <span class="value">{{ answerId }}</span>
@@ -344,7 +344,7 @@ watch(
   align-items: center;
   gap: 16px;
   padding: 0 clamp(16px, 3vw, 32px);
-  background: rgba(255, 254, 251, 0.96);
+  background: rgba(255, 255, 255, 0.96);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(10px);
 }
@@ -385,7 +385,7 @@ watch(
 }
 
 .teacher-info {
-  background: #f5f5f5;
+  background: var(--surface-muted);
   padding: 15px;
   border-radius: 6px;
 }
@@ -393,9 +393,9 @@ watch(
 .teacher-info h3 {
   margin: 0 0 15px 0;
   font-size: 14px;
-  color: #333;
+  color: var(--text-primary);
   font-weight: 600;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--border);
   padding-bottom: 10px;
 }
 
@@ -409,16 +409,16 @@ watch(
 }
 
 .info-item .label {
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .info-item .value {
-  color: #333;
+  color: var(--text-primary);
   font-weight: 500;
 }
 
 .info-item .value.highlight {
-  color: #1890ff;
+  color: var(--brand-600);
   font-size: 16px;
   font-weight: 600;
 }
@@ -439,7 +439,7 @@ watch(
 .content-block {
   margin-bottom: 20px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #e8e8e8;
+  border-bottom: 1px solid var(--border);
 }
 
 .content-block:last-child {
@@ -451,7 +451,7 @@ watch(
 .block-title {
   margin: 0 0 15px 0;
   font-size: 14px;
-  color: #333;
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -459,14 +459,14 @@ watch(
   margin: 0;
   font-size: 15px;
   line-height: 1.6;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .student-answer {
-  background: #f5f7fa;
+  background: var(--page-bg);
   padding: 15px;
   border-radius: 6px;
-  border-left: 4px solid #1890ff;
+  border-left: 4px solid var(--brand-600);
   max-height: 400px; /* 设置最大高度 */
   overflow-y: auto; /* 垂直滚动 */
   overflow-x: hidden; /* 隐藏水平滚动 */
@@ -478,13 +478,13 @@ watch(
   margin: 0;
   font-size: 14px;
   line-height: 1.8; /* 增大行高便于阅读 */
-  color: #333;
+  color: var(--text-primary);
   white-space: pre-wrap; /* 保留换行符并自动换行 */
 }
 
 /* 学生信息表格 */
 .student-info-table {
-  background: #f5f7fa;
+  background: var(--page-bg);
   border-radius: 6px;
   overflow: hidden;
   padding: 12px; /* 统一内边距 */
@@ -496,7 +496,7 @@ watch(
 }
 
 .student-info-table tr {
-  border-bottom: 1px dashed #e8e8e8; /* 虚线分隔更紧凑 */
+  border-bottom: 1px dashed var(--border); /* 虚线分隔更紧凑 */
 }
 
 .student-info-table tr:last-child {
@@ -518,7 +518,7 @@ watch(
 }
 
 .value-cell {
-  color: #333;
+  color: var(--text-primary);
   width: 140px; /* 设置固定宽度，便于一行多列 */
 }
 
@@ -542,7 +542,7 @@ watch(
 }
 
 .score-input-group .label {
-  color: #666;
+  color: var(--text-secondary);
   font-size: 14px;
 }
 
@@ -551,7 +551,7 @@ watch(
 }
 
 .unit {
-  color: #999;
+  color: var(--text-placeholder);
   font-size: 13px;
 }
 
@@ -562,7 +562,7 @@ watch(
 }
 
 .remark-group .label {
-  color: #666;
+  color: var(--text-secondary);
   font-size: 14px;
   padding-top: 5px;
 }
@@ -581,9 +581,9 @@ watch(
   padding: 8px 12px;
   border-radius: 4px;
   font-size: 13px;
-  background: #fffbe6;
-  color: #faad14;
-  border: 1px solid #ffe58f;
+  background: var(--warning-soft);
+  color: var(--warning);
+  border: 1px solid #f0dcb8;
 }
 
 .save-message.success {
@@ -695,7 +695,7 @@ watch(
 .save-message {
   color: var(--amber);
   background: var(--amber-soft);
-  border-color: #ead9bd;
+  border-color: #f0dcb8;
 }
 
 @media (max-width: 760px) {

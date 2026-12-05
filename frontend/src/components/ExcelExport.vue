@@ -288,7 +288,7 @@ defineExpose({
   text-align: center; /* 居中对齐 */
   margin-top: 16px; /* 顶部外边距16px */
   font-size: 14px; /* 字号14px */
-  color: #606266; /* 中灰色 */
+  color: var(--text-regular); /* 中灰色 */
 }
 
 /* ==================== 导出结果样式 ==================== */

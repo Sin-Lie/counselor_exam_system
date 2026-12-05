@@ -1,7 +1,6 @@
 <template>
   <div class="checkexamstate-page app-page">
     <PageHeader
-      eyebrow="EXAMINATION MONITOR"
       title="考试监控"
       description="实时查看考试状态、交卷进度与批改进度，并在考试结束后发布成绩。"
     >
@@ -121,7 +120,7 @@
                 查看详情
               </el-button>
               <el-button
-                type="success"
+                type="primary"
                 size="small"
                 @click.stop="handlePublish(row)"
                 :disabled="row.exam_status !== 'ended'"
@@ -460,12 +459,12 @@ function getProgress(row) {
 
 function getProgressColor(status) {
   const colors = {
-    normal: '#667eea',
-    not_started: '#909399',
-    ended: '#67c23a',
-    closed: '#f56c6c',
+    normal: '#176a9f',
+    not_started: '#8296a5',
+    ended: '#25836f',
+    closed: '#b94444',
   }
-  return colors[status] || '#667eea'
+  return colors[status] || '#176a9f'
 }
 
 function formatDateTime(datetime) {
@@ -494,13 +493,13 @@ function formatDateTime(datetime) {
 .header-left h1 {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-primary);
   margin: 0;
 }
 
 .header-left p {
   font-size: 14px;
-  color: #999;
+  color: var(--text-placeholder);
   margin: 8px 0 0;
 }
 
@@ -535,19 +534,19 @@ function formatDateTime(datetime) {
 }
 
 .stat-card.ongoing .stat-icon {
-  background: linear-gradient(135deg, #faad14, #ffc53d);
+  background: linear-gradient(135deg, var(--warning), var(--warning));
 }
 
 .stat-card.pending .stat-icon {
-  background: linear-gradient(135deg, #409eff, #69c0ff);
+  background: linear-gradient(135deg, var(--brand-600), var(--brand-500));
 }
 
 .stat-card.completed .stat-icon {
-  background: linear-gradient(135deg, #67c23a, #85ce61);
+  background: linear-gradient(135deg, var(--success), #4fae95);
 }
 
 .stat-card.total .stat-icon {
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: linear-gradient(135deg, var(--brand-700), var(--brand-800));
 }
 
 .stat-icon {
@@ -567,12 +566,12 @@ function formatDateTime(datetime) {
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .stat-label {
   font-size: 14px;
-  color: #999;
+  color: var(--text-placeholder);
 }
 
 .filter-section {
@@ -599,7 +598,7 @@ function formatDateTime(datetime) {
   font-weight: 600;
   margin-bottom: 16px;
   padding-bottom: 12px;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--border);
 }
 
 .exam-name {
@@ -607,12 +606,12 @@ function formatDateTime(datetime) {
 }
 
 .submitted-count {
-  color: #409eff;
+  color: var(--brand-600);
   font-weight: 600;
 }
 
 .graded-count {
-  color: #67c23a;
+  color: var(--success);
   font-weight: 600;
 }
 
@@ -644,7 +643,7 @@ function formatDateTime(datetime) {
 
 .detail-label {
   width: 100px;
-  color: #999;
+  color: var(--text-placeholder);
   font-weight: 500;
 }
 
@@ -658,22 +657,22 @@ function formatDateTime(datetime) {
   padding: 24px;
   border-radius: 12px;
   text-align: center;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
+  background: linear-gradient(135deg, var(--page-bg) 0%, var(--border) 100%);
   min-width: 120px;
 }
 
 .big-stat-card.submitted {
-  background: linear-gradient(135deg, #409eff 0%, #69c0ff 100%);
+  background: linear-gradient(135deg, var(--brand-600) 0%, var(--brand-500) 100%);
 }
 
 .big-stat-card.graded {
-  background: linear-gradient(135deg, #67c23a 0%, #85ce61 100%);
+  background: linear-gradient(135deg, var(--success) 0%, #4fae95 100%);
 }
 
 .big-stat-value {
   font-size: 48px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-primary);
   line-height: 1;
 }
 
@@ -684,7 +683,7 @@ function formatDateTime(datetime) {
 
 .big-stat-label {
   font-size: 16px;
-  color: #666;
+  color: var(--text-secondary);
   margin-top: 12px;
 }
 
@@ -695,7 +694,7 @@ function formatDateTime(datetime) {
 
 .divider {
   height: 1px;
-  background: #f0f0f0;
+  background: var(--border);
   margin: 20px 0;
 }
 
@@ -723,7 +722,7 @@ function formatDateTime(datetime) {
 
 .total-score {
   font-weight: 600;
-  color: #67c23a;
+  color: var(--success);
 }
 
 /* 简化版对话框样式 */
@@ -744,7 +743,7 @@ function formatDateTime(datetime) {
   padding: 30px 20px;
   border-radius: 12px;
   text-align: center;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e4e8eb 100%);
+  background: linear-gradient(135deg, var(--page-bg) 0%, var(--border) 100%);
   min-width: 100px;
   display: flex;
   flex-direction: column;
@@ -780,17 +779,17 @@ function formatDateTime(datetime) {
 }
 
 .detail-stats-simple .big-stat-card.submitted {
-  background: linear-gradient(135deg, #409eff 0%, #69c0ff 100%);
+  background: linear-gradient(135deg, var(--brand-600) 0%, var(--brand-500) 100%);
 }
 
 .detail-stats-simple .big-stat-card.graded {
-  background: linear-gradient(135deg, #67c23a 0%, #85ce61 100%);
+  background: linear-gradient(135deg, var(--success) 0%, #4fae95 100%);
 }
 
 .detail-stats-simple .big-stat-value {
   font-size: 36px;
   font-weight: 700;
-  color: #333;
+  color: var(--text-primary);
   line-height: 1;
 }
 
@@ -801,7 +800,7 @@ function formatDateTime(datetime) {
 
 .detail-stats-simple .big-stat-label {
   font-size: 14px;
-  color: #666;
+  color: var(--text-secondary);
   margin-top: 10px;
 }
 
@@ -822,7 +821,7 @@ function formatDateTime(datetime) {
 .dialog-title {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--text-primary);
   text-align: center;
 }
 

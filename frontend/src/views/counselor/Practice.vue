@@ -1,7 +1,6 @@
 <template>
   <div class="practice-container">
     <PageHeader
-      eyebrow="DAILY PRACTICE"
       title="日常练习"
       description="随机抽取学生档案生成题目，在作答与复盘中持续巩固业务知识。"
     >
@@ -582,7 +581,7 @@ function goToCollection() {
 }
 
 .collection-btn {
-  box-shadow: 0 6px 18px rgba(184, 81, 62, 0.22);
+  box-shadow: 0 6px 18px rgba(23, 106, 159, 0.2);
 }
 
 @media (max-width: 680px) {
@@ -627,7 +626,7 @@ function goToCollection() {
 .page-title {
   font-size: 24px; /* 标题字号24px */
   font-weight: 600; /* 粗体 */
-  color: #303133; /* 深灰色 */
+  color: var(--text-primary); /* 深灰色 */
   margin: 0; /* 清除默认外边距 */
 }
 
@@ -651,18 +650,18 @@ function goToCollection() {
 
 .student-label {
   font-size: 14px; /* 字号14px */
-  color: #606266; /* 中灰色 */
+  color: var(--text-regular); /* 中灰色 */
 }
 
 .student-name {
   font-size: 16px; /* 字号16px */
   font-weight: 600; /* 粗体 */
-  color: #303133; /* 深灰色 */
+  color: var(--text-primary); /* 深灰色 */
 }
 
 .student-id {
   font-size: 14px; /* 字号14px */
-  color: #909399; /* 浅灰色 */
+  color: var(--text-placeholder); /* 浅灰色 */
 }
 
 .student-progress {
@@ -674,7 +673,7 @@ function goToCollection() {
 
 .progress-label {
   font-size: 14px; /* 字号14px */
-  color: #606266; /* 中灰色 */
+  color: var(--text-regular); /* 中灰色 */
 }
 
 /* ==================== 练习内容样式 ==================== */
@@ -699,7 +698,7 @@ function goToCollection() {
 
 .progress-text {
   font-size: 14px; /* 字号14px */
-  color: #606266; /* 中灰色 */
+  color: var(--text-regular); /* 中灰色 */
   white-space: nowrap; /* 不换行 */
 }
 
@@ -715,13 +714,13 @@ function goToCollection() {
 }
 
 .result-tip.correct {
-  background-color: #f0f9eb; /* 浅绿背景 */
-  color: #67c23a; /* 绿色 */
+  background-color: var(--success-soft); /* 浅绿背景 */
+  color: var(--success); /* 绿色 */
 }
 
 .result-tip.incorrect {
-  background-color: #fef0f0; /* 浅红背景 */
-  color: #f56c6c; /* 红色 */
+  background-color: var(--danger-soft); /* 浅红背景 */
+  color: var(--danger); /* 红色 */
 }
 
 /* ==================== 开始提示样式 ==================== */
@@ -734,7 +733,7 @@ function goToCollection() {
 
 .prompt-tip {
   margin-top: 16px; /* 顶部外边距16px */
-  color: #909399; /* 灰色 */
+  color: var(--text-placeholder); /* 灰色 */
   font-size: 14px; /* 字号14px */
 }
 
@@ -753,7 +752,7 @@ function goToCollection() {
   display: flex; /* 弹性布局 */
   gap: 20px; /* 间距20px */
   font-size: 14px; /* 字号14px */
-  color: #606266; /* 中灰色 */
+  color: var(--text-regular); /* 中灰色 */
 }
 
 /* ==================== 收藏夹按钮样式 ==================== */
@@ -765,7 +764,7 @@ function goToCollection() {
 }
 
 .collection-btn {
-  box-shadow: 0 6px 18px rgba(184, 81, 62, 0.22);
+  box-shadow: 0 6px 18px rgba(23, 106, 159, 0.2);
 }
 
 /* Final visual overrides: keep the original page behavior, unify its surface language. */

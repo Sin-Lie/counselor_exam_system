@@ -247,7 +247,7 @@ function setComment(comment) {
 .student-info {
   margin-bottom: 20px; /* 底部外边距20px */
   padding-bottom: 20px; /* 底部内边距20px */
-  border-bottom: 1px solid #eee; /* 底部边框 */
+  border-bottom: 1px solid var(--border); /* 底部边框 */
 }
 
 /* ==================== 答题信息样式 ==================== */
@@ -260,7 +260,7 @@ function setComment(comment) {
 
 .question-card,
 .answer-card {
-  border: 1px solid #e4e7ed; /* 边框 */
+  border: 1px solid var(--border); /* 边框 */
 }
 
 .card-header {
@@ -271,7 +271,7 @@ function setComment(comment) {
 
 .header-title {
   font-weight: 600; /* 粗体 */
-  color: #303133; /* 深灰色 */
+  color: var(--text-primary); /* 深灰色 */
 }
 
 .type-tag {
@@ -281,24 +281,24 @@ function setComment(comment) {
 .question-text {
   font-size: 15px; /* 字号15px */
   line-height: 1.6; /* 行高1.6 */
-  color: #303133; /* 深灰色 */
+  color: var(--text-primary); /* 深灰色 */
   margin: 0; /* 清除默认外边距 */
 }
 
 .answer-card.standard .answer-content {
-  color: #67c23a; /* 绿色（标准答案） */
+  color: var(--success); /* 绿色（标准答案） */
   font-size: 14px; /* 字号14px */
   line-height: 1.6; /* 行高1.6 */
-  background-color: #f0f9eb; /* 浅绿背景 */
+  background-color: var(--success-soft); /* 浅绿背景 */
   padding: 12px; /* 内边距12px */
   border-radius: 4px; /* 圆角4px */
 }
 
 .answer-card.student .answer-content {
-  color: #606266; /* 中灰色（学生答案） */
+  color: var(--text-regular); /* 中灰色（学生答案） */
   font-size: 14px; /* 字号14px */
   line-height: 1.6; /* 行高1.6 */
-  background-color: #f5f7fa; /* 浅灰背景 */
+  background-color: var(--page-bg); /* 浅灰背景 */
   padding: 12px; /* 内边距12px */
   border-radius: 4px; /* 圆角4px */
 }
@@ -307,7 +307,7 @@ function setComment(comment) {
 .score-section {
   margin-bottom: 20px; /* 底部外边距20px */
   padding: 20px; /* 内边距20px */
-  background-color: #f5f7fa; /* 浅灰背景 */
+  background-color: var(--page-bg); /* 浅灰背景 */
   border-radius: 8px; /* 圆角8px */
 }
 
@@ -317,7 +317,7 @@ function setComment(comment) {
 
 .score-unit {
   margin-left: 8px; /* 左侧外边距8px */
-  color: #909399; /* 灰色文字 */
+  color: var(--text-placeholder); /* 灰色文字 */
 }
 
 /* ==================== 操作按钮样式 ==================== */
@@ -326,6 +326,6 @@ function setComment(comment) {
   justify-content: flex-end; /* 右对齐 */
   gap: 12px; /* 子元素之间12px间距 */
   padding-top: 20px; /* 顶部内边距20px */
-  border-top: 1px solid #eee; /* 顶部边框 */
+  border-top: 1px solid var(--border); /* 顶部边框 */
 }
 </style>

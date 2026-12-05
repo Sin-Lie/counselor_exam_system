@@ -1,9 +1,8 @@
 <template>
   <div class="inquire-page app-page">
     <PageHeader
-      eyebrow="EXAM RECORDS / SCORES"
       title="成绩查询"
-      description="按考试检索考生成绩、交卷与批改状态，并导出成绩档案。"
+      description="按考试检索考生成绩、交卷与批改状态，并导出成绩表。"
     >
       <template #actions>
         <el-button @click="loadExamList"><el-icon><Refresh /></el-icon>刷新考试</el-button>
@@ -14,7 +13,7 @@
     <el-card class="select-card archive-card" shadow="never">
       <div class="select-header">
         <div class="select-field">
-          <span class="select-label">考试档案</span>
+          <span class="select-label">考试</span>
           <el-select
             v-model="selectedExamId"
             placeholder="请选择需要查询的考试"
@@ -356,7 +355,7 @@ loadExamList()
 .inquire-page {
   padding: 20px;
   min-height: 100%;
-  background: #f5f7fa;
+  background: var(--page-bg);
 }
 
 .page-header {
@@ -369,13 +368,13 @@ loadExamList()
 .header-left h1 {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-primary);
   margin: 0;
 }
 
 .header-left p {
   font-size: 14px;
-  color: #999;
+  color: var(--text-placeholder);
   margin: 8px 0 0;
 }
 
@@ -402,7 +401,7 @@ loadExamList()
 
 .select-label {
   font-weight: 600;
-  color: #333;
+  color: var(--text-primary);
 }
 
 .exam-select {
@@ -418,18 +417,18 @@ loadExamList()
   flex-wrap: wrap;
   gap: 20px;
   padding-top: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
 }
 
 .info-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #666;
+  color: var(--text-secondary);
 }
 
 .info-label {
-  color: #999;
+  color: var(--text-placeholder);
 }
 
 .result-section {
@@ -465,7 +464,7 @@ loadExamList()
 
 .count {
   font-size: 14px;
-  color: #999;
+  color: var(--text-placeholder);
   font-weight: normal;
 }
 
@@ -475,7 +474,7 @@ loadExamList()
   align-items: center;
   justify-content: center;
   padding: 80px 0;
-  color: #999;
+  color: var(--text-placeholder);
 }
 
 .empty-state p {
@@ -490,7 +489,7 @@ loadExamList()
 .detail-row {
   display: flex;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--border);
 }
 
 .detail-row:last-child {
@@ -499,13 +498,13 @@ loadExamList()
 
 .detail-label {
   width: 100px;
-  color: #999;
+  color: var(--text-placeholder);
   font-weight: 500;
 }
 
 .detail-row .score {
   font-size: 24px;
   font-weight: 600;
-  color: #667eea;
+  color: var(--brand-700);
 }
 </style>

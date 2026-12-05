@@ -274,7 +274,7 @@ defineExpose({
 
 .upload-icon {
   font-size: 67px; /* 图标尺寸67px */
-  color: #409eff; /* 蓝色 */
+  color: var(--brand-600); /* 蓝色 */
   margin-bottom: 16px; /* 底部外边距16px */
 }
 
@@ -286,17 +286,17 @@ defineExpose({
 
 .main-text {
   font-size: 14px; /* 字号14px */
-  color: #606266; /* 中灰色 */
+  color: var(--text-regular); /* 中灰色 */
 }
 
 .main-text em {
-  color: #409eff; /* 蓝色强调 */
+  color: var(--brand-600); /* 蓝色强调 */
   font-style: normal; /* 正常字体样式 */
 }
 
 .sub-text {
   font-size: 12px; /* 字号12px */
-  color: #909399; /* 灰色 */
+  color: var(--text-placeholder); /* 灰色 */
   margin-top: 8px; /* 顶部外边距8px */
 }
 
@@ -313,7 +313,7 @@ defineExpose({
 
 .tips-list li {
   margin-bottom: 4px; /* 底部外边距4px */
-  color: #606266; /* 中灰色 */
+  color: var(--text-regular); /* 中灰色 */
 }
 
 /* ==================== 模板下载样式 ==================== */
@@ -332,7 +332,7 @@ defineExpose({
   text-align: center; /* 居中对齐 */
   margin-top: 8px; /* 顶部外边距8px */
   font-size: 14px; /* 字号14px */
-  color: #606266; /* 中灰色 */
+  color: var(--text-regular); /* 中灰色 */
 }
 
 /* ==================== 导入结果样式 ==================== */
@@ -346,7 +346,7 @@ defineExpose({
 
 .error-preview h4 {
   font-size: 14px; /* 字号14px */
-  color: #f56c6c; /* 红色 */
+  color: var(--danger); /* 红色 */
   margin-bottom: 8px; /* 底部外边距8px */
 }
 </style>

@@ -11,7 +11,7 @@
         <div class="exam-identity">
           <AppBrand compact />
           <div class="exam-identity__copy">
-            <span class="exam-kicker">FOCUSED ASSESSMENT</span>
+            <span class="exam-kicker">在线考试</span>
             <strong>{{ examTitle }}</strong>
           </div>
         </div>
@@ -32,7 +32,7 @@
         <aside class="answer-sheet surface-panel" aria-label="答题卡">
           <div class="sheet-heading">
             <div>
-              <span class="section-index">ANSWER SHEET</span>
+              <span class="section-index">作答进度</span>
               <h2>答题卡</h2>
             </div>
             <span class="sheet-count mono-data">{{ answeredCount }}/{{ totalQuestions }}</span>
@@ -79,7 +79,7 @@
           <div class="question-meta">
             <div class="question-meta__left">
               <span class="question-sequence mono-data">
-                QUESTION {{ String(currentQuestion).padStart(2, '0') }}
+                第 {{ String(currentQuestion).padStart(2, '0') }} 题
                 <i>/</i> {{ String(totalQuestions).padStart(2, '0') }}
               </span>
               <span class="question-type-tag">{{ getQuestionTypeText(currentQuestionData.question_type) }}</span>
@@ -179,7 +179,7 @@
       aria-labelledby="exam-result-title"
     >
       <div class="result-card surface-panel">
-        <span class="result-kicker">ASSESSMENT COMPLETE</span>
+        <span class="result-kicker">考试已结束</span>
         <div class="result-icon" aria-hidden="true">
           <el-icon :size="42"><CircleCheckFilled /></el-icon>
         </div>
@@ -759,7 +759,7 @@ onUnmounted(() => {
   gap: 32px;
   padding: 12px clamp(20px, 3vw, 48px);
   border-bottom: 1px solid var(--line);
-  background: rgba(255, 254, 251, 0.96);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(12px);
 }
 
@@ -849,7 +849,7 @@ onUnmounted(() => {
 
 .exam-clock.is-warning {
   color: var(--danger);
-  border-color: #e6c5bd;
+  border-color: #f0d2d2;
   background: var(--danger-soft);
 }
 
@@ -1109,14 +1109,14 @@ onUnmounted(() => {
 }
 
 .option-item:hover {
-  border-color: #bc9d90;
-  background: #fdf9f5;
+  border-color: var(--brand-200);
+  background: var(--brand-50);
 }
 
 .option-item.selected {
   border-color: var(--accent);
   background: var(--accent-soft);
-  box-shadow: 0 0 0 1px rgba(184, 81, 62, 0.06);
+  box-shadow: 0 0 0 1px rgba(23, 106, 159, 0.08);
 }
 
 .option-key {
@@ -1180,7 +1180,7 @@ onUnmounted(() => {
   padding: 18px 20px;
   resize: vertical;
   color: var(--ink-900);
-  background: #fffefa;
+  background: #ffffff;
   font-size: 15px;
   line-height: 1.9;
 }

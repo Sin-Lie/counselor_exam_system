@@ -347,7 +347,7 @@ onUnmounted(() => {
   flex-direction: column; /* 垂直排列 */
   align-items: center; /* 垂直居中 */
   gap: 16px; /* 间距 */
-  color: #606266; /* 灰色文字 */
+  color: var(--text-regular); /* 灰色文字 */
 }
 
 .loading-icon {
@@ -386,7 +386,7 @@ onUnmounted(() => {
   margin: 0 auto 14px;
   color: var(--accent);
   background: var(--accent-soft);
-  border: 1px solid #ebd0c8;
+  border: 1px solid var(--brand-200);
   border-radius: 50%;
   place-items: center;
 }
@@ -483,7 +483,7 @@ onUnmounted(() => {
 .btn-confirm {
   width: 100%;
   min-height: 48px;
-  color: #fffaf3;
+  color: #ffffff;
   background: var(--accent);
   border: 0;
   border-radius: var(--radius-sm);
@@ -499,8 +499,8 @@ onUnmounted(() => {
 }
 
 .btn-confirm.disabled {
-  color: rgba(255, 250, 243, 0.72);
-  background: #cfa899;
+  color: #ffffff;
+  background: #a8c3d6;
   cursor: not-allowed;
   transform: none;
 }

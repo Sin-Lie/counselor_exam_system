@@ -1,8 +1,7 @@
 <template>
   <div class="import-database-page app-page">
     <PageHeader
-      eyebrow="DATA INTAKE"
-      title="数据导入"
+      title="基础数据导入"
       description="通过 Excel 导入辅导员或学生信息，也可更新心理关注名单标记。"
     />
 
@@ -60,8 +59,8 @@
 
         <!-- 操作按钮 -->
         <div class="action-buttons">
-          <el-button type="primary" @click="handlePreview" :disabled="!selectedFile">查看格式示例</el-button>
-          <el-button type="success" @click="handleImport" :disabled="!selectedFile" :loading="importing">开始导入</el-button>
+          <el-button @click="handlePreview" :disabled="!selectedFile">查看格式示例</el-button>
+          <el-button type="primary" @click="handleImport" :disabled="!selectedFile" :loading="importing">开始导入</el-button>
         </div>
       </el-card>
 
@@ -134,7 +133,7 @@ const counselorTips = 'Excel文件需包含以下5列（顺序固定）：\n' +
   '1. username - 工号（必填，不可重复）\n' +
   '2. name - 姓名（必填）\n' +
   '3. password - 密码（必填，明文存储）\n' +
-  '4. role - 角色（选填，1=辅导员(默认)，2=批改员，3=超级管理员）\n' +
+  '4. role - 角色（选填，1=辅导员(默认)，2=管理员，3=超级管理员）\n' +
   '5. phone - 联系电话（选填）'
 
 // 学生信息导入说明
@@ -221,7 +220,7 @@ function handlePreview() {
     previewData.value = [
       { '工号': 'T202401', '姓名': '张三', '密码': '******', '角色': '辅导员', '联系电话': '13800000001' },
       { '工号': 'T202402', '姓名': '李四', '密码': '******', '角色': '辅导员', '联系电话': '13800000002' },
-      { '工号': 'admin01', '姓名': '管理员', '密码': '******', '角色': '批改员', '联系电话': '13800000003' }
+      { '工号': 'admin01', '姓名': '管理员', '密码': '******', '角色': '管理员', '联系电话': '13800000003' }
     ]
   } else if (importType.value === 'psych') {
     previewColumns.value = ['学号', '姓名', '处理后']
@@ -302,13 +301,13 @@ async function handleImport() {
 .header-left h1 {
   font-size: 24px;
   font-weight: 600;
-  color: #333;
+  color: var(--text-primary);
   margin: 0;
 }
 
 .header-left p {
   font-size: 14px;
-  color: #999;
+  color: var(--text-placeholder);
   margin: 8px 0 0;
 }
 
@@ -350,7 +349,7 @@ async function handleImport() {
 
 .upload-icon {
   font-size: 67px;
-  color: #409eff;
+  color: var(--brand-600);
   margin-bottom: 16px;
 }
 
@@ -361,13 +360,13 @@ async function handleImport() {
 }
 
 .upload-text em {
-  color: #409eff;
+  color: var(--brand-600);
   font-style: normal;
 }
 
 .upload-tip {
   font-size: 12px;
-  color: #999;
+  color: var(--text-placeholder);
   margin-top: 8px;
 }
 
@@ -376,7 +375,7 @@ async function handleImport() {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--page-bg);
   border-radius: 8px;
   margin-bottom: 20px;
 }
@@ -408,11 +407,11 @@ async function handleImport() {
 }
 
 .result-item.success {
-  color: #67c23a;
+  color: var(--success);
 }
 
 .result-item.fail {
-  color: #f56c6c;
+  color: var(--danger);
 }
 
 .fail-reasons h4 {
@@ -442,7 +441,7 @@ async function handleImport() {
 }
 
 .upload-area :deep(.el-upload-dragger:hover) {
-  background: #fbf6ef;
+  background: var(--brand-50);
   border-color: var(--accent);
 }
 

@@ -61,7 +61,7 @@ const routes = [
     path: '/exam-status', // 考试状态页路由
     name: 'ExamStatus', // 路由名称
     component: ExamStatus, // 对应组件
-    meta: { title: '学习档案', requiresAuth: false }, // 元信息：页面标题
+    meta: { title: '辅导员工作台', requiresAuth: false }, // 元信息：页面标题
   },
   {
     path: '/exam-do', // 考试答题页路由
@@ -99,7 +99,7 @@ const routes = [
     path: '/admin/correct-do',
     name: 'CorrectDo',
     component: CorrectDo,
-    meta: { title: '批改详情', requiresAuth: true },
+    meta: { title: '试卷批改', requiresAuth: true },
   },
   {
     path: '/admin',
@@ -114,7 +114,7 @@ const routes = [
         path: 'correct-list',
         name: 'CorrectList',
         component: CorrectList,
-        meta: { title: '批改管理', requiresAuth: true },
+        meta: { title: '阅卷管理', requiresAuth: true },
       },
       {
         path: 'statistics',
@@ -200,7 +200,7 @@ const routes = [
         path: 'import-database',
         name: 'ImportDatabase',
         component: ImportDatabase,
-        meta: { title: '数据导入', requiresAuth: true },
+        meta: { title: '基础数据导入', requiresAuth: true },
       },
     ],
   },
@@ -217,7 +217,9 @@ router.beforeEach((to, from, next) => {
   // 开始显示路由进度条
   NProgress.start()
   // 设置页面标题
-  document.title = to.meta.title ? `${to.meta.title} · 生情熟知` : '生情熟知 · 辅导员考试系统'
+  document.title = to.meta.title
+    ? `${to.meta.title}｜生情熟知`
+    : '生情熟知 · 温州医科大学辅导员考试系统'
 
   // 检查是否需要登录验证
   if (to.meta.requiresAuth) {

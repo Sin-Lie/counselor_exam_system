@@ -1,9 +1,8 @@
 <template>
   <div class="app-page correct-page">
     <PageHeader
-      eyebrow="CORRECTION ARCHIVE"
-      title="批改工作台"
-      description="按考试归档主观题作答，集中查看批改进度并完成成绩发布。"
+      title="阅卷管理"
+      description="按考试集中查看主观题作答，跟进批改进度并完成成绩发布。"
     >
       <template #actions>
         <el-button
@@ -18,11 +17,11 @@
     </PageHeader>
 
     <div class="correction-workspace">
-      <aside class="exam-archive surface-panel" aria-label="考试档案列表">
+      <aside class="exam-archive surface-panel" aria-label="考试列表">
         <div class="archive-heading">
           <div>
-            <span class="panel-eyebrow">EXAM FILES</span>
-            <h2>考试档案</h2>
+            <span class="panel-eyebrow">考试选择</span>
+            <h2>考试列表</h2>
           </div>
           <span class="archive-count">{{ examList.length }} 场</span>
         </div>
@@ -62,13 +61,13 @@
             </span>
           </button>
         </div>
-        <el-empty v-else description="暂无考试档案" :image-size="72" />
+        <el-empty v-else description="暂无考试" :image-size="72" />
       </aside>
 
       <div class="correction-main">
         <section class="exam-overview surface-panel">
           <div class="current-exam">
-            <span class="panel-eyebrow">CURRENT FILE</span>
+            <span class="panel-eyebrow">当前考试</span>
             <div class="current-exam__title">
               <h2>{{ currentExamName }}</h2>
               <StatusBadge
@@ -77,7 +76,7 @@
                 :label="examStatusText(currentExamStatus)"
               />
             </div>
-            <p>{{ currentExamId ? '以下为当前考试待批改与已批改简答题。' : '请从考试档案中选择一场考试。' }}</p>
+            <p>{{ currentExamId ? '以下为当前考试待批改与已批改简答题。' : '请从考试列表中选择一场考试。' }}</p>
           </div>
 
           <div v-if="correctProgress" class="progress-summary">
@@ -101,7 +100,7 @@
                 trigger="click"
               >
                 <template #reference>
-                  <button class="text-action" type="button">批改员明细</button>
+                  <button class="text-action" type="button">批改进度明细</button>
                 </template>
                 <div class="corrector-progress-list">
                   <div
@@ -160,7 +159,7 @@
           <el-table
             v-loading="loading"
             :data="sortedCorrectList"
-            element-loading-text="正在调取作答档案"
+            element-loading-text="正在加载作答记录"
             style="width: 100%"
           >
             <el-table-column prop="answer_id" label="答题编号" width="100">
@@ -218,7 +217,7 @@
           </el-table>
 
           <div v-if="pagination.total > 0" class="pagination-bar">
-            <span class="pagination-caption">作答档案分页</span>
+            <span class="pagination-caption">作答记录分页</span>
             <el-pagination
               v-model:current-page="pagination.page"
               v-model:page-size="pagination.pageSize"
@@ -546,7 +545,7 @@ onMounted(() => {
 
 .exam-item.is-active {
   background: var(--accent-soft);
-  border-color: #e9cec5;
+  border-color: var(--brand-200);
 }
 
 .exam-item.is-active::before {
@@ -708,7 +707,7 @@ onMounted(() => {
 .preview-panel {
   padding: 14px 18px;
   background: var(--amber-soft);
-  border: 1px solid #ebdfc9;
+  border: 1px solid #f0dcb8;
   border-radius: var(--radius-md);
 }
 
@@ -738,8 +737,8 @@ onMounted(() => {
 .preview-item {
   padding: 4px 10px;
   color: var(--ink-800);
-  background: rgba(255, 254, 251, 0.72);
-  border: 1px solid #e5d5b9;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid #f0dcb8;
   border-radius: 999px;
   cursor: pointer;
   font-size: 11px;
