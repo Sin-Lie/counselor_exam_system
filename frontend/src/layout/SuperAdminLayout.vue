@@ -239,7 +239,7 @@ async function handleLogout() {
   width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .sidebar {
@@ -253,7 +253,7 @@ async function handleLogout() {
   flex-direction: column;
   overflow: hidden;
   color: #f6fbff;
-  background: linear-gradient(180deg, var(--brand-900) 0%, var(--brand-950) 100%);
+  background: var(--gradient-sidebar);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
   transition: width 240ms var(--ease-out), transform 240ms var(--ease-out);
 }
@@ -348,12 +348,13 @@ async function handleLogout() {
 
 .nav-item.router-link-active {
   color: #ffffff;
-  background: rgba(59, 155, 213, 0.26);
-  border-color: rgba(139, 197, 231, 0.24);
+  background: var(--gradient-active);
+  border-color: transparent;
+  box-shadow: 0 8px 18px rgba(13, 40, 88, 0.34);
 }
 
 .nav-item.router-link-active .el-icon {
-  color: #eaf6ff;
+  color: #ffffff;
 }
 
 .nav-item__marker {

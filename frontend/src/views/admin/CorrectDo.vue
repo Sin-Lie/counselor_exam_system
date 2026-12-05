@@ -332,7 +332,7 @@ watch(
   min-height: 100vh;
   min-height: 100dvh;
   flex-direction: column;
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .review-topbar {

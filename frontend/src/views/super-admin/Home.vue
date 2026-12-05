@@ -140,9 +140,25 @@ const functionGroups = [
   overflow: hidden;
   margin-bottom: 36px;
   padding: clamp(26px, 4vw, 42px);
-  background: linear-gradient(130deg, var(--brand-800) 0%, var(--brand-950) 100%);
+  background: var(--gradient-banner);
   border-color: transparent;
   color: #ffffff;
+}
+
+.workspace-intro::before {
+  position: absolute;
+  inset: 0 0 0 38%;
+  background-image: url('../../assets/登录背景.png');
+  background-repeat: no-repeat;
+  background-position: 100% 62%;
+  background-size: 168% auto;
+  opacity: 0.2;
+  mix-blend-mode: screen;
+  filter: grayscale(1) contrast(0.86) brightness(1.18);
+  content: '';
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 46%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 46%);
 }
 
 .workspace-intro::after {

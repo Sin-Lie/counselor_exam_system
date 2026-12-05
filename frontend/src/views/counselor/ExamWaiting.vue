@@ -332,7 +332,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   padding: 88px 20px 40px;
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .waiting-brand {

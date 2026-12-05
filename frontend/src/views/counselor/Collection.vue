@@ -404,7 +404,7 @@ onMounted(() => {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 /* 布局骨架 */
@@ -659,7 +659,7 @@ onMounted(() => {
   flex: 1;
   padding: clamp(16px, 3vw, 30px);
   overflow-y: auto;
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .question-area,

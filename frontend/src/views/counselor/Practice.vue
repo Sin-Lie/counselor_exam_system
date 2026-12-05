@@ -517,7 +517,7 @@ function goToCollection() {
   min-height: 100dvh;
   margin: 0 auto;
   padding: clamp(22px, 4vw, 44px);
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .student-card,
@@ -774,7 +774,7 @@ function goToCollection() {
   min-height: 100dvh;
   margin: 0 auto;
   padding: clamp(22px, 4vw, 44px);
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .student-card,

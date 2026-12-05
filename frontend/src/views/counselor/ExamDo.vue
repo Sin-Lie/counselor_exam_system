@@ -712,7 +712,7 @@ onUnmounted(() => {
   min-height: 100vh;
   min-height: 100dvh;
   color: var(--ink-950);
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .exam-loading {

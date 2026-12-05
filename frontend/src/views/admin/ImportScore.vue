@@ -145,7 +145,7 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .form-container {

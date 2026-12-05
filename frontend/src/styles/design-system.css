@@ -1,27 +1,33 @@
 :root {
   color-scheme: light;
 
-  /* 温医大校园蓝：品牌色阶 */
-  --brand-950: #0f3556;
-  --brand-900: #123f67;
-  --brand-800: #15547f;
-  --brand-700: #176a9f;
-  --brand-600: #237fb7;
-  --brand-500: #3b9bd5;
-  --brand-200: #bbddf2;
-  --brand-100: #dceff9;
-  --brand-50: #eaf5fc;
+  /* 温医大校园蓝：品牌色阶（深海军蓝 → 亮蓝渐变体系） */
+  --brand-950: #0b2450;
+  --brand-900: #123a78;
+  --brand-800: #174c9c;
+  --brand-700: #1d5fbf;
+  --brand-600: #2a72d0;
+  --brand-500: #4b8fe0;
+  --brand-200: #bcd8f7;
+  --brand-100: #dbeafc;
+  --brand-50: #eef5fe;
 
   /* 语义色 */
-  --page-bg: #f4f8fb;
+  --page-bg: #f5f9fe;
   --surface: #ffffff;
-  --surface-muted: #f7fbfe;
-  --text-primary: #18344b;
-  --text-regular: #365369;
-  --text-secondary: #5c7487;
-  --text-placeholder: #8296a5;
-  --border: #d9e6ef;
-  --border-strong: #bfd3e1;
+  --surface-muted: #f7fbff;
+  --text-primary: #1b2f52;
+  --text-regular: #3a557a;
+  --text-secondary: #5f7898;
+  --text-placeholder: #8499b3;
+  --border: #d8e5f5;
+  --border-strong: #bed4ec;
+
+  /* 渐变令牌 */
+  --gradient-sidebar: linear-gradient(180deg, #16407e 0%, var(--brand-950) 100%);
+  --gradient-banner: linear-gradient(112deg, #1d4f9e 0%, #3078cd 100%);
+  --gradient-active: linear-gradient(96deg, #1e5fc8 0%, #2a74dd 100%);
+  --gradient-page: linear-gradient(135deg, #ffffff 0%, #f4f9ff 45%, #e9f3fd 100%);
 
   --success: #25836f;
   --success-soft: #e7f4ef;
@@ -64,12 +70,12 @@
   --amber-soft: var(--warning-soft);
 
   --el-color-primary: var(--brand-700);
-  --el-color-primary-light-3: #5c97bc;
-  --el-color-primary-light-5: #8bb4cf;
-  --el-color-primary-light-7: #b9d2e2;
-  --el-color-primary-light-8: #d1e1ec;
+  --el-color-primary-light-3: #618fd2;
+  --el-color-primary-light-5: #8eafdf;
+  --el-color-primary-light-7: #bbcfec;
+  --el-color-primary-light-8: #d1dff2;
   --el-color-primary-light-9: var(--brand-50);
-  --el-color-primary-dark-2: var(--brand-800);
+  --el-color-primary-dark-2: #174c99;
   --el-color-success: var(--success);
   --el-color-warning: var(--warning);
   --el-color-danger: var(--danger);
@@ -103,7 +109,9 @@ body,
 body {
   min-height: 100vh;
   color: var(--text-primary);
-  background: var(--page-bg);
+  background-color: var(--page-bg);
+  background-image: radial-gradient(1100px 520px at 90% -10%, #e1effd 0%, rgba(225, 239, 253, 0) 62%);
+  background-repeat: no-repeat;
   font-family: var(--font-body);
   font-size: 14px;
   line-height: 1.6;
@@ -134,13 +142,13 @@ a:focus-visible,
 [role='button']:focus-visible,
 .el-button:focus-visible,
 .el-input__wrapper:has(:focus-visible) {
-  outline: 3px solid rgba(23, 106, 159, 0.28);
+  outline: 3px solid rgba(29, 95, 191, 0.26);
   outline-offset: 3px;
 }
 
 ::selection {
   color: var(--brand-950);
-  background: #cfe8f7;
+  background: #cfe3fb;
 }
 
 h1,
@@ -294,7 +302,7 @@ p {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #b8cddc;
+  background: #b9cde8;
   border: 2px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;

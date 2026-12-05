@@ -229,7 +229,7 @@ async function handleCommand(command) {
   --admin-sidebar: var(--sidebar-width);
   display: flex;
   min-height: 100vh;
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .admin-sidebar {
@@ -241,7 +241,7 @@ async function handleCommand(command) {
   flex-direction: column;
   overflow: hidden;
   color: #f6fbff;
-  background: linear-gradient(180deg, var(--brand-900) 0%, var(--brand-950) 100%);
+  background: var(--gradient-sidebar);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
   transition: width 240ms var(--ease-out), transform 240ms var(--ease-out);
 }
@@ -329,22 +329,13 @@ async function handleCommand(command) {
 
 .admin-menu :deep(.el-menu-item.is-active) {
   color: #ffffff;
-  background: rgba(59, 155, 213, 0.26);
-  border-color: rgba(139, 197, 231, 0.24);
-}
-
-.admin-menu :deep(.el-menu-item.is-active::before) {
-  position: absolute;
-  left: -13px;
-  width: 3px;
-  height: 22px;
-  background: var(--brand-200);
-  border-radius: 0 2px 2px 0;
-  content: '';
+  background: var(--gradient-active);
+  border-color: transparent;
+  box-shadow: 0 8px 18px rgba(13, 40, 88, 0.34);
 }
 
 .admin-menu :deep(.el-menu-item.is-active .el-icon) {
-  color: #eaf6ff;
+  color: #ffffff;
 }
 
 .admin-menu.el-menu--collapse {

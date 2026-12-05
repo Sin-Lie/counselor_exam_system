@@ -350,9 +350,25 @@ const entries = [
   overflow: hidden;
   padding: 26px 28px;
   color: #ffffff;
-  background: linear-gradient(140deg, var(--brand-700) 0%, var(--brand-900) 100%);
+  background: var(--gradient-banner);
   border-radius: var(--radius-md);
-  box-shadow: 0 14px 34px rgba(18, 63, 103, 0.18);
+  box-shadow: 0 16px 34px rgba(13, 40, 88, 0.22);
+}
+
+.next-exam-card::before {
+  position: absolute;
+  inset: 0 0 0 40%;
+  background-image: url('../../assets/登录背景.png');
+  background-repeat: no-repeat;
+  background-position: 100% 66%;
+  background-size: 178% auto;
+  opacity: 0.18;
+  mix-blend-mode: screen;
+  filter: grayscale(1) contrast(0.86) brightness(1.18);
+  content: '';
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 48%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 48%);
 }
 
 .next-exam-card::after {
@@ -442,6 +458,8 @@ const entries = [
 }
 
 .next-exam-empty {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex: 1;
   align-items: center;

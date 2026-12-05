@@ -661,7 +661,7 @@ function handleLogout() {
   height: 100dvh;
   overflow: hidden;
   color: var(--ink-950);
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .top-navbar {
@@ -774,7 +774,7 @@ function handleLogout() {
   width: var(--sidebar-width);
   overflow: hidden;
   color: rgba(226, 241, 252, 0.76);
-  background: linear-gradient(180deg, var(--brand-900) 0%, var(--brand-950) 100%);
+  background: var(--gradient-sidebar);
   border-right: 1px solid rgba(255, 255, 255, 0.06);
   transition: width 220ms var(--ease-out), flex-basis 220ms var(--ease-out);
 }
@@ -883,17 +883,19 @@ function handleLogout() {
 
 .menu-item.active {
   color: #ffffff;
-  background: rgba(59, 155, 213, 0.26);
+  background: var(--gradient-active);
+  box-shadow: 0 8px 18px rgba(13, 40, 88, 0.34);
 }
 
 .menu-item.active::before {
   position: absolute;
   top: 50%;
-  left: 0;
-  width: 3px;
-  height: 20px;
-  background: var(--brand-200);
-  border-radius: 0 3px 3px 0;
+  right: 12px;
+  left: auto;
+  width: 5px;
+  height: 5px;
+  background: #ffffff;
+  border-radius: 50%;
   content: '';
   transform: translateY(-50%);
 }
@@ -965,7 +967,7 @@ function handleLogout() {
   min-width: 0;
   padding: clamp(20px, 3vw, 38px);
   overflow: auto;
-  background: var(--paper);
+  background: var(--gradient-page);
 }
 
 .content-page,
