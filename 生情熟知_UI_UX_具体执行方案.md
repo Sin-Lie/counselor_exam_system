@@ -139,25 +139,25 @@ baseline_commit: 365a95c
 :root {
   color-scheme: light;
 
-  --brand-950: #0f3556;
-  --brand-900: #123f67;
-  --brand-800: #15547f;
-  --brand-700: #176a9f;
-  --brand-600: #237fb7;
-  --brand-500: #3b9bd5;
-  --brand-200: #bbddf2;
-  --brand-100: #dceff9;
-  --brand-50: #eaf5fc;
+  --brand-950: #0b2450;
+  --brand-900: #123a78;
+  --brand-800: #174c9c;
+  --brand-700: #1d5fbf;
+  --brand-600: #2a72d0;
+  --brand-500: #4b8fe0;
+  --brand-200: #bcd8f7;
+  --brand-100: #dbeafc;
+  --brand-50: #eef5fe;
 
-  --page-bg: #f4f8fb;
+  --page-bg: #f5f9fe;
   --surface: #ffffff;
-  --surface-muted: #f7fbfe;
-  --text-primary: #18344b;
-  --text-regular: #365369;
-  --text-secondary: #5c7487;
-  --text-placeholder: #8296a5;
-  --border: #d9e6ef;
-  --border-strong: #bfd3e1;
+  --surface-muted: #f7fbff;
+  --text-primary: #1b2f52;
+  --text-regular: #3a557a;
+  --text-secondary: #5f7898;
+  --text-placeholder: #8499b3;
+  --border: #d8e5f5;
+  --border-strong: #bed4ec;
 
   --success: #25836f;
   --success-soft: #e7f4ef;
@@ -166,6 +166,12 @@ baseline_commit: 365a95c
   --danger: #b94444;
   --danger-soft: #fcecec;
   --info-soft: var(--brand-50);
+
+  /* 渐变令牌：侧栏、主横幅、当前导航、页面底色 */
+  --gradient-sidebar: linear-gradient(180deg, #16407e 0%, var(--brand-950) 100%);
+  --gradient-banner: linear-gradient(112deg, #1d4f9e 0%, #3078cd 100%);
+  --gradient-active: linear-gradient(96deg, #1e5fc8 0%, #2a74dd 100%);
+  --gradient-page: linear-gradient(135deg, #ffffff 0%, #f4f9ff 45%, #e9f3fd 100%);
 
   --font-body: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
   --font-display: var(--font-body);
@@ -176,12 +182,12 @@ baseline_commit: 365a95c
   --sidebar-width: 248px;
   --header-height: 68px;
 
-  --shadow-sm: 0 2px 10px rgba(18, 63, 103, 0.05);
-  --shadow-md: 0 16px 44px rgba(18, 63, 103, 0.12);
+  --shadow-sm: 0 2px 10px rgba(13, 40, 88, 0.06);
+  --shadow-md: 0 16px 44px rgba(13, 40, 88, 0.14);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   --el-color-primary: var(--brand-700);
-  --el-color-primary-dark-2: var(--brand-800);
+  --el-color-primary-dark-2: #174c99;
   --el-color-success: var(--success);
   --el-color-warning: var(--warning);
   --el-color-danger: var(--danger);
@@ -694,7 +700,16 @@ npm run dev --prefix "D:/Users/Sin/Desktop/Item/生情熟知总文件夹/Dev/cou
 - 统一“阅卷管理、考试列表、成绩记录、基础数据导入、批改记录”等业务称呼，角色 2 显示为“管理员”。
 - 修复收藏页删除重复旧样式后缺失的布局骨架，并补齐移动端工具栏换行。
 
-### 12.2 已知限制
+### 12.2 渐变色调修订（参考“管理工作台”效果图）
+
+- 品牌色由偏青的 `#176a9f` 调整为更饱和的宝蓝 `#1d5fbf`，深色端为海军蓝 `#0b2450`。
+- 新增四个渐变令牌：侧栏 `--gradient-sidebar`、主横幅 `--gradient-banner`、当前导航 `--gradient-active`、页面底色 `--gradient-page`。
+- 三端当前导航改为实心亮蓝胶囊（渐变 + 投影），辅导员端右侧增加指示圆点。
+- 超级管理员横幅与辅导员“下一场考试”卡使用深→亮蓝渐变，并以 `登录背景.png` 右侧校园建筑作为低透明度、左边缘淡出的水印。
+- 页面内容底色改为白色到淡蓝的 135° 渐变，顶部叠加极淡的径向蓝色光晕。
+- 提交：`c1f4dac feat(ui): 调整为深蓝到亮蓝渐变体系`。
+
+### 12.3 已知限制
 
 - 自动化巡检使用模拟接口数据，只验证渲染、空状态、响应式和交互入口，不等同于真实业务验收。
 - 列表页在窄屏依赖表格内部横向滚动；监控表格列较多，右侧固定列会覆盖滚动区内容，属 Element Plus 既有行为。
