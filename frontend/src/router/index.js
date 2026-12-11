@@ -62,6 +62,20 @@ const routes = [
     name: 'ExamStatus', // 路由名称
     component: ExamStatus, // 对应组件
     meta: { title: '辅导员工作台', requiresAuth: false }, // 元信息：页面标题
+    children: [
+      {
+        path: '/collection', // 收藏夹页面路由
+        name: 'Collection', // 路由名称
+        component: Collection, // 对应组件
+        meta: { title: '我的收藏', requiresAuth: true, counselorOnly: true },
+      },
+      {
+        path: '/practice', // 练习页面路由
+        name: 'Practice', // 路由名称
+        component: Practice, // 对应组件
+        meta: { title: '日常练习', requiresAuth: true, counselorOnly: true }, // 元信息：页面标题
+      },
+    ],
   },
   {
     path: '/exam-do', // 考试答题页路由
@@ -74,18 +88,6 @@ const routes = [
     name: 'ExamWaiting', // 路由名称
     component: ExamWaiting, // 对应组件
     meta: { title: '考前等待', requiresAuth: false }, // 元信息：页面标题
-  },
-  {
-    path: '/collection', // 收藏夹页面路由
-    name: 'Collection', // 路由名称
-    component: Collection, // 对应组件
-    meta: { title: '我的收藏', requiresAuth: true, counselorOnly: true },
-  },
-  {
-    path: '/practice', // 练习页面路由
-    name: 'Practice', // 路由名称
-    component: Practice, // 对应组件
-    meta: { title: '日常练习', requiresAuth: true, counselorOnly: true }, // 元信息：页面标题
   },
 
   // ==================== 管理员端路由 ====================

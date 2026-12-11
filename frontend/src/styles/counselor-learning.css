@@ -12,11 +12,8 @@
   display: grid;
   gap: 20px;
   width: min(100%, 1480px);
-  min-height: 100dvh;
   align-content: start;
   margin: 0 auto;
-  padding: 24px;
-  background: var(--page-bg);
   color: var(--learning-ink);
 }
 
@@ -220,7 +217,7 @@
 :where(.learning-page) .collection-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  .learning-page { gap: 12px; padding: 14px; }
+  .learning-page { gap: 12px; }
   :where(.learning-page) .learning-grid,
 :where(.learning-page) .collection-grid,
 :where(.learning-page) .learning-grid-main,

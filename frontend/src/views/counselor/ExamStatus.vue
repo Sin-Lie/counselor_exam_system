@@ -158,7 +158,8 @@
         </button>
       </aside>
 
-      <main class="main-content">
+      <main ref="mainContent" class="main-content">
+        <RouterView v-if="learningMenu" />
         <Dashboard
           v-show="activeMenu === 'home'"
           :user-name="userName"
@@ -299,7 +300,7 @@
           </section>
         </section>
 
-        <div v-if="scoreDetailExamId" class="app-page detail-page">
+        <div v-if="!learningMenu && scoreDetailExamId" class="app-page detail-page">
           <ScoreDetail
             :exam-id="scoreDetailExamId"
             :exam-title="scoreDetailExamTitle"
@@ -312,8 +313,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   Loading,
@@ -337,8 +338,16 @@ import Dashboard from './Dashboard.vue'
 import ScoreDetail from './ScoreDetail.vue'
 
 const router = useRouter()
+const route = useRoute()
 
-const activeMenu = ref('home')
+const mainContent = ref(null)
+const workbenchMenu = ref('home')
+const learningMenu = computed(() => {
+  if (route.name === 'Practice') return 'practice'
+  if (route.name === 'Collection') return 'collection'
+  return null
+})
+const activeMenu = computed(() => learningMenu.value || workbenchMenu.value)
 const activeSubMenu = ref('list')
 const expandedMenu = ref('')
 const isCollapsed = ref(false)
@@ -348,6 +357,14 @@ const loading = ref(false)
 const scoreLoading = ref(false)
 const scoreDetailExamId = ref(null)
 const scoreDetailExamTitle = ref('')
+
+watch(learningMenu, (menu) => {
+  mainContent.value?.scrollTo(0, 0)
+  if (menu) {
+    workbenchMenu.value = 'home'
+    closeScoreDetail()
+  }
+}, { flush: 'post' })
 
 const examList = ref([])
 const examScores = ref({})
@@ -510,16 +527,24 @@ async function loadExamDetails() {
 }
 
 function switchMenu(menu) {
-  activeMenu.value = menu
+  workbenchMenu.value = menu
   mobileOpen.value = false
+  if (learningMenu.value) {
+    router.push({ name: 'ExamStatus' })
+  }
 }
 
 function toggleSubMenu(menu) {
+  if (learningMenu.value) {
+    expandedMenu.value = menu
+    switchSubMenu(menu, 'list')
+    return
+  }
   if (expandedMenu.value === menu) {
     expandedMenu.value = ''
   } else {
     expandedMenu.value = menu
-    activeMenu.value = menu
+    workbenchMenu.value = menu
     activeSubMenu.value = 'list'
     if (menu === 'score') {
       loadScores()
@@ -528,9 +553,8 @@ function toggleSubMenu(menu) {
 }
 
 function switchSubMenu(menu, subMenu) {
-  activeMenu.value = menu
   activeSubMenu.value = subMenu
-  mobileOpen.value = false
+  switchMenu(menu)
   if (menu === 'score') {
     loadScores()
   }
@@ -543,11 +567,11 @@ function handleDashboardNavigate(target) {
     goToCollection()
   } else if (target === 'exam') {
     expandedMenu.value = 'exam'
-    activeMenu.value = 'exam'
+    workbenchMenu.value = 'exam'
     activeSubMenu.value = 'list'
   } else if (target === 'score') {
     expandedMenu.value = 'score'
-    activeMenu.value = 'score'
+    workbenchMenu.value = 'score'
     activeSubMenu.value = 'list'
     loadScores()
   }
@@ -592,13 +616,11 @@ async function loadScores() {
 }
 
 function goToPractice() {
-  activeMenu.value = 'practice'
   mobileOpen.value = false
   router.push('/practice')
 }
 
 function goToCollection() {
-  activeMenu.value = 'collection'
   mobileOpen.value = false
   router.push('/collection')
 }
