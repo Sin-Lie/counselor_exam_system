@@ -79,13 +79,13 @@ const routes = [
     path: '/collection', // 收藏夹页面路由
     name: 'Collection', // 路由名称
     component: Collection, // 对应组件
-    meta: { title: '收藏夹', requiresAuth: false },
+    meta: { title: '我的收藏', requiresAuth: true, counselorOnly: true },
   },
   {
     path: '/practice', // 练习页面路由
     name: 'Practice', // 路由名称
     component: Practice, // 对应组件
-    meta: { title: '日常练习', requiresAuth: false }, // 元信息：页面标题
+    meta: { title: '日常练习', requiresAuth: true, counselorOnly: true }, // 元信息：页面标题
   },
 
   // ==================== 管理员端路由 ====================
@@ -230,6 +230,12 @@ router.beforeEach((to, from, next) => {
     // 检查是否已登录
     if (!token || !userInfo) {
       // 未登录，跳转到统一登录页
+      next('/login')
+      return
+    }
+
+    if (to.meta.counselorOnly && userInfo.role !== 1) {
+      ElMessage.warning('请使用辅导员账号访问')
       next('/login')
       return
     }

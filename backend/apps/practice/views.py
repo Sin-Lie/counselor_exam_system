@@ -7,6 +7,9 @@ from rest_framework.views import APIView
 from utils.permissions import IsCounselor
 from .services import (
     start_practice,
+    resume_practice,
+    finish_practice,
+    practice_option_image,
     submit_answer,
     view_answer,
     next_group,
@@ -23,6 +26,7 @@ from .services import (
 )
 from .serializers import (
     SubmitAnswerSerializer,
+    StartPracticeSerializer,
     ViewAnswerSerializer,
     NextGroupSerializer,
     FavoriteAddSerializer,
@@ -70,12 +74,18 @@ def _extract_first_error(errors):
 class StartPracticeView(APIView):
     permission_classes = [IsCounselor]
 
+    def get(self, request):
+        success, result = resume_practice(request.user.id)
+        if not success:
+            return ApiResponseError(code=result[0], msg=result[1])
+        return ApiResponseSuccess(data=result)
+
     def post(self, request):
-        # 获取辅导员用户ID和姓名
-        user_id = request.user.id
-        advisor_name = request.user.display_name
+        data, err = _get_validated(StartPracticeSerializer, request.data)
+        if err:
+            return ApiResponseError(code=err[0], msg=err[1])
         try:
-            success, result = start_practice(user_id, advisor_name)
+            success, result = start_practice(request.user.id, request.user.display_name, **data)
         except Exception as e:
             return ApiResponseServerError(msg=f"开始练习失败：{str(e)}")
         if not success:
@@ -129,9 +139,8 @@ class StartBatchPracticeView(APIView):
         # 获取辅导员用户ID和姓名
         user_id = request.user.id
         advisor_name = request.user.display_name
-        count = data.get('count', 10)
         try:
-            success, result = start_batch_practice(user_id, advisor_name, count)
+            success, result = start_batch_practice(user_id, advisor_name, **data)
         except Exception as e:
             return ApiResponseServerError(msg=f"开始练习失败：{str(e)}")
         if not success:
@@ -233,6 +242,29 @@ class NextGroupView(APIView):
 # ============================================================
 # 2.5 重置练习进度
 # ============================================================
+
+class FinishPracticeView(APIView):
+    permission_classes = [IsCounselor]
+
+    def post(self, request):
+        data, err = _get_validated(NextGroupSerializer, request.data)
+        if err:
+            return ApiResponseError(code=err[0], msg=err[1])
+        success, result = finish_practice(data['session_id'], request.user.id)
+        if not success:
+            return ApiResponseError(code=result[0], msg=result[1])
+        return ApiResponseSuccess(data=result)
+
+
+class PracticeOptionImageView(APIView):
+    permission_classes = [IsCounselor]
+
+    def get(self, request, option, **kwargs):
+        response = practice_option_image(request.user.id, option, **kwargs)
+        if response is None:
+            return ApiResponseError(code=404, msg='图片不存在')
+        return response
+
 
 class ResetProgressView(APIView):
     permission_classes = [IsCounselor]

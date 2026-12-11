@@ -9,10 +9,11 @@ import request from '@/utils/request';
  * 开始练习/恢复练习接口
  * @returns {Promise} 返回练习会话信息，包含session_id、student_xid、student_name、questions、progress
  */
-export function startPractice() {
+export function startPractice(data) {
   return request({
     url: '/practice/start/',
     method: 'post',
+    data,
   });
 }
 
@@ -80,6 +81,30 @@ export function getPracticeResult() {
     url: '/practice/result/',
     method: 'get',
   });
+}
+
+export function resumePractice() {
+  return request({ url: '/practice/start/', method: 'get' })
+}
+
+export function startBatchPractice(data) {
+  return request({ url: '/practice/start-batch/', method: 'post', data })
+}
+
+export function nextPracticePerson(sessionId) {
+  return request({ url: '/practice/next-person/', method: 'post', data: { session_id: sessionId } })
+}
+
+export function finishPractice(sessionId) {
+  return request({ url: '/practice/finish/', method: 'post', data: { session_id: sessionId } })
+}
+
+export function getPracticeOptionImage({ sessionId, questionId, favoriteId, option }) {
+  const key = encodeURIComponent(option)
+  const url = favoriteId
+    ? `/collection/option-image/${favoriteId}/${key}/`
+    : `/practice/option-image/${sessionId}/${questionId}/${key}/`
+  return request({ url, responseType: 'blob', _silent: true })
 }
 
 // ==================== 收藏夹模块接口 ====================

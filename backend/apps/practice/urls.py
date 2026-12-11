@@ -7,6 +7,9 @@ from . import views
 urlpatterns = [
     # 2.1 开始练习
     path('start/', views.StartPracticeView.as_view(), name='practice_start'),
+    path('finish/', views.FinishPracticeView.as_view(), name='practice_finish'),
+    path('option-image/<str:session_id>/<int:question_id>/<str:option>/',
+         views.PracticeOptionImageView.as_view(), name='practice_option_image'),
     # 2.2 提交本题答案
     path('submit/', views.SubmitAnswerView.as_view(), name='practice_submit'),
     # 2.3 查看本题答案
@@ -27,6 +30,8 @@ urlpatterns = [
 
 # 收藏夹路由（独立前缀 /api/collection/）
 collection_urlpatterns = [
+    path('option-image/<int:favorite_id>/<str:option>/',
+         views.PracticeOptionImageView.as_view(), name='favorite_option_image'),
     # 3.1 收藏列表
     path('list/', views.FavoriteListView.as_view(), name='favorite_list'),
     # 3.2 收藏题目

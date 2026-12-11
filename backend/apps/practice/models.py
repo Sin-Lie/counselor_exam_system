@@ -144,3 +144,12 @@ class PracticeFavorite(models.Model):
 
     def __str__(self):
         return f"用户{self.user_id} - 收藏{self.id}"
+
+
+class PracticeSession(models.Model):
+    """每位辅导员当前的练习会话和题目快照。"""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    session_id = models.CharField(max_length=100, blank=True, default='')
+    expires_at = models.DateTimeField(null=True)
+    data = models.JSONField(default=dict)

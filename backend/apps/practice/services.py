@@ -1,705 +1,464 @@
 # -*- coding: utf-8 -*-
-# 练习模块 - 业务逻辑层
-# 适配新数据库模型：Student、QuestionTemplate、PracticeProgress、PracticeFavorite
+"""日常练习、模拟练习与收藏。"""
 
-import json
 import math
 import random
-import time
-from collections import defaultdict
-from django.db import models
+from datetime import timedelta
+from pathlib import Path
+from uuid import uuid4
+
+from django.conf import settings
+from django.db import models, transaction
+from django.http import FileResponse
 from django.utils import timezone
 
-from .models import PracticeProgress, PracticeFavorite
-from apps.system.models import Student, QuestionTemplate
-from apps.exam.services import _generate_dynamic_options, _validate_answer_format, _normalize_multi_answer
-from utils.redis_client import RedisClient
+from apps.exam.models import ExamQuestion
+from apps.exam.services import (
+    IMAGE_EXT_PATTERN,
+    OBJECTIVE_TYPES,
+    _build_essay_reference_answer,
+    _generate_dynamic_options,
+    _judge_objective_answer,
+    _resolve_generated_question_type,
+    _validate_answer_format,
+)
+from apps.system.models import QuestionTemplate, Student
 
-# Redis key 前缀
-SESSION_PREFIX = "prac_session:"
-COUNTER_KEY = "prac_counter"
-
-
-def _next_session_id():
-    """生成唯一 session_id"""
-    try:
-        redis_client = RedisClient()
-        counter = redis_client.incr(COUNTER_KEY)
-    except Exception:
-        counter = int(time.time() * 1000)
-    return f"prac_{time.strftime('%Y%m%d')}_{counter:05d}"
+from .models import PracticeFavorite, PracticeProgress, PracticeSession
 
 
-def _get_redis(key):
-    """Redis 读取线程安全封装"""
-    try:
-        redis_client = RedisClient()
-        return redis_client.get(key)
-    except Exception:
+SESSION_TTL = timedelta(hours=4)
+EXPIRED = (4034, '练习会话已过期或已在其他页面更新，请重新载入练习')
+
+
+def _owned_session(user_id, session_id=None, lock=False):
+    records = PracticeSession.objects.select_for_update() if lock else PracticeSession.objects
+    record = records.filter(user_id=user_id).first()
+    if record and record.expires_at and record.expires_at > timezone.now():
+        if session_id is None or session_id == record.session_id:
+            return record
+    return None
+
+
+def _save(record, renew_id=False):
+    if renew_id:
+        record.session_id = f'prac_{uuid4().hex}'
+    record.expires_at = timezone.now() + SESSION_TTL
+    record.save(update_fields=['session_id', 'expires_at', 'data'])
+
+
+def _question_snapshot(student, template, students):
+    question_type = _resolve_generated_question_type(template)
+    options, answer = _generate_dynamic_options(template, student, students)
+    reference = {}
+    if question_type == 'essay':
+        options = None
+        reference = _build_essay_reference_answer(ExamQuestion(student=student))
+    elif question_type in OBJECTIVE_TYPES and (
+        not options or not answer or sum(bool(value) for value in options.values()) < 2
+    ):
         return None
-
-
-def _set_redis(key, value, ttl=7200):
-    """Redis 写入封装"""
-    try:
-        redis_client = RedisClient()
-        redis_client.setex(key, value, ttl)
-        return True
-    except Exception:
-        return False
-
-
-def _del_redis(key):
-    """Redis 删除封装"""
-    try:
-        redis_client = RedisClient()
-        redis_client.delete(key)
-        return True
-    except Exception:
-        return False
-
-
-def _get_session_data(session_id):
-    """从 Redis 获取会话数据"""
-    raw = _get_redis(f"{SESSION_PREFIX}{session_id}")
-    if not raw:
-        return None
-    try:
-        return json.loads(raw)
-    except (json.JSONDecodeError, TypeError):
-        return None
-
-
-def _save_session_data(session_id, data, ttl=7200):
-    """将会话数据存入 Redis"""
-    return _set_redis(f"{SESSION_PREFIX}{session_id}", json.dumps(data, ensure_ascii=False), ttl)
-
-
-def _get_current_student_xid(session):
-    """
-    从会话数据中获取当前学生ID（兼容普通模式/批量模式）
-    普通模式：直接读取 session['student_xid']
-    批量模式：根据 session['current_index'] 从 student_list 中取
-    """
-    if session.get('mode') == 'batch':
-        idx = session.get('current_index', 0)
-        student_list = session.get('student_list', [])
-        if idx < len(student_list):
-            return student_list[idx]['student_xid']
-        return None
-    return session.get('student_xid')
-
-
-def _get_current_student_name(session):
-    """
-    从会话数据中获取当前学生姓名（兼容普通模式/批量模式）
-    """
-    if session.get('mode') == 'batch':
-        idx = session.get('current_index', 0)
-        student_list = session.get('student_list', [])
-        if idx < len(student_list):
-            return student_list[idx]['student_name']
-        return ''
-    return session.get('student_name', '')
-
-
-def _find_next_student(user_id):
-    """
-    为该辅导员随机找下一个未全部答对的学生（单次聚合查询，O(1)次DB查询）
-    user_id: 用于查询练习进度和匹配学生（FK 关联 User → Student.advisor_id）
-    """
-    # 获取所有启用的题目模板
-    templates = list(QuestionTemplate.objects.filter(is_active=True))
-    if not templates:
-        return None
-    total_template_count = len(templates)
-    template_ids = [t.id for t in templates]
-
-    # 获取该辅导员名下的所有学生（通过 FK advisor_id 匹配）
-    students = list(Student.objects.filter(advisor_id=user_id))
-    if not students:
-        return None
-
-    # 一次聚合查询：按 student_id 分组统计已通过的模板数
-    passed_counts = (
-        PracticeProgress.objects
-        .filter(
-            user_id=user_id,
-            student_id__in=[s.id for s in students],
-            template_id__in=template_ids,
-            is_passed=True,
-        )
-        .values('student_id')
-        .annotate(cnt=models.Count('id'))
-    )
-    passed_map = defaultdict(int, {p['student_id']: p['cnt'] for p in passed_counts})
-
-    # 筛出未全部答对的学生，随机选取一个
-    unfinished = [s for s in students if passed_map[s.id] < total_template_count]
-    if not unfinished:
-        return None
-    return random.choice(unfinished)
-
-
-def _generate_questions(student, templates, all_students):
-    """
-    根据学生信息和模板动态生成题目列表（含选项和正确答案）
-    student: Student 模型实例
-    templates: QuestionTemplate 列表
-    all_students: 同辅导员的所有学生列表（用于生成干扰项）
-    """
-    questions = []
-    for t in templates:
-        # 将题干中的 {name} 替换为学生姓名
-        stem = t.stem.replace('{name}', student.name)
-        # 动态生成选项和正确答案
-        options, _ = _generate_dynamic_options(t, student, all_students)
-        q = {
-            'question_id': t.id,
-            'template_id': t.id,
-            'title': stem,
-            'question_type': t.question_type,
-        }
-        if options:
-            q['options'] = options
-        questions.append(q)
-    return questions
-
-
-def _calc_progress(user_id):
-    """
-    计算总体练习进度
-    user_id: 辅导员用户ID（用于 FK 查询和匹配学生）
-    """
-    # 获取所有启用的题目模板
-    templates = list(QuestionTemplate.objects.filter(is_active=True))
-    # 获取该辅导员名下的所有学生（通过 FK advisor_id 匹配）
-    students = list(Student.objects.filter(advisor_id=user_id))
-    if not templates or not students:
-        return 1.0 if not templates else 0.0
-
-    total = len(students) * len(templates)
-    if total == 0:
-        return 1.0
-
-    # 统计已答对的练习进度
-    passed = PracticeProgress.objects.filter(
-        user_id=user_id,
-        template_id__in=[t.id for t in templates],
-        is_passed=True,
-    ).count()
-
-    return round(passed / total, 4)
-
-
-# ============================================================
-# 2.1 开始练习 / 恢复练习
-# ============================================================
-
-def start_practice(user_id, advisor_name):
-    """
-    开始或恢复练习
-    随机选取一名未全部答对的学生，基于题库生成练习题目
-    参数:
-        user_id: 辅导员用户ID
-        advisor_name: 辅导员姓名（保留兼容，实际匹配使用 advisor_id FK）
-    返回值: (success, data_or_error)
-    """
-    student = _find_next_student(user_id)
-    # 没有待练习的学生时返回空结果
-    if not student:
-        progress = _calc_progress(user_id)
-        return True, {
-            'session_id': '',
-            'student_xid': 0,
-            'student_name': '',
-            'questions': [],
-            'progress': progress,
-        }
-
-    # 获取所有启用的题目模板
-    templates = list(QuestionTemplate.objects.filter(is_active=True))
-    if not templates:
-        return True, {
-            'session_id': '',
-            'student_xid': student.id,
-            'student_name': student.name,
-            'questions': [],
-            'progress': _calc_progress(user_id),
-        }
-
-    # 生成唯一会话ID
-    session_id = _next_session_id()
-    # 获取同辅导员所有学生（用于生成干扰项，通过 FK advisor_id 匹配）
-    all_students = list(Student.objects.filter(advisor_id=user_id))
-    # 动态生成题目
-    questions = _generate_questions(student, templates, all_students)
-
-    # 会话数据存入 Redis
-    session_data = {
-        'user_id': user_id,
-        'student_xid': student.id,
-        'student_name': student.name,
-        'template_ids': [t.id for t in templates],
-    }
-    _save_session_data(session_id, session_data)
-
-    progress = _calc_progress(user_id)
-
-    return True, {
-        'session_id': session_id,
-        'student_xid': student.id,
-        'student_name': student.name,
-        'questions': questions,
-        'progress': progress,
-    }
-
-
-# ============================================================
-# 2.2 提交本题答案
-# ============================================================
-
-def _process_single_answer(question_id, user_answer, user_id, session, all_students=None):
-    """
-    处理单题提交的核心逻辑（提取为内部函数，供单题和批量模式复用）
-    参数:
-        question_id: 题目模板ID
-        user_answer: 用户提交的答案
-        user_id: 辅导员用户ID
-        session: 已校验的会话数据
-        all_students: 同辅导员所有学生列表（批量模式复用，避免重复查询）
-    返回值: (success, data_or_error)
-        data: {question_id, is_correct, correct_answer}
-    """
-    # 校验题目是否属于当前会话（防止提交不属于当前会话的题目）
-    if question_id not in session.get('template_ids', []):
-        return False, (400, f"题目{question_id}不属于当前练习会话")
-
-    # 获取题目模板
-    try:
-        template = QuestionTemplate.objects.get(id=question_id)
-    except QuestionTemplate.DoesNotExist:
-        return False, (404, f"题目{question_id}不存在")
-
-    # 校验答案格式是否符合题型要求（空答案跳过校验，允许保存未作答状态）
-    if user_answer.strip():
-        valid, err_msg = _validate_answer_format(user_answer, template.question_type)
-        if not valid:
-            return False, (400, err_msg)
-
-    # 获取当前学生ID（兼容普通模式/批量模式）
-    current_student_xid = _get_current_student_xid(session)
-    if current_student_xid is None:
-        return False, (400, "当前会话无有效学生")
-
-    # 获取学生对象及同辅导员所有学生，动态生成正确答案
-    is_correct = None
-    correct_answer = ''
-    try:
-        student = Student.objects.get(id=current_student_xid)
-        if all_students is None:
-            all_students = list(Student.objects.filter(advisor_id=user_id))
-        _, correct_answer = _generate_dynamic_options(template, student, all_students)
-        correct_answer = correct_answer or ''
-    except Student.DoesNotExist:
-        correct_answer = ''
-
-    # 客观题自动判分：单选题/多选题/判断题
-    if template.question_type in ('single', 'multi', 'judge'):
-        if template.question_type == 'multi':
-            # 多选题：归一化后比较，避免 "B,A" vs "A,B" 误判
-            is_correct = (
-                _normalize_multi_answer(user_answer) == _normalize_multi_answer(correct_answer)
-            )
-        else:
-            # 单选题/判断题：直接去空格转大写后比较
-            is_correct = (user_answer.strip().upper() == correct_answer.strip().upper())
-
-    # 统一更新进度：做对 is_passed=True，做错/essay is_passed=False（待巩固）
-    PracticeProgress.objects.update_or_create(
-        user_id=user_id,
-        student_id=current_student_xid,
-        template_id=question_id,
-        defaults={'is_passed': True if is_correct else False},
-    )
-
-    return True, {
-        'question_id': question_id,
-        'is_correct': is_correct,
-        'correct_answer': correct_answer,
-    }
-
-
-def submit_answer(session_id, question_id, user_answer, user_id, advisor_name, answers=None):
-    """
-    提交答案（支持单题/批量两种模式）
-    单题模式: 传 question_id + user_answer
-    批量模式: 传 answers=[{question_id, user_answer}, ...]
-    参数:
-        session_id: 练习会话ID
-        question_id: 题目模板ID（单题模式）
-        user_answer: 用户提交的答案（单题模式）
-        user_id: 辅导员用户ID
-        advisor_name: 辅导员姓名
-        answers: 批量答案列表（批量模式）
-    返回值: (success, data_or_error)
-    """
-    # 校验会话是否存在
-    session = _get_session_data(session_id)
-    if not session:
-        return False, (4034, "练习会话不存在或已过期")
-    # 校验会话归属
-    if session.get('user_id') != user_id:
-        return False, (403, "无权操作此会话")
-
-    # 批量模式
-    if answers:
-        # 提前查询同辅导员所有学生，批量模式复用避免 N+1 查询
-        batch_all_students = list(Student.objects.filter(advisor_id=user_id))
-        results = []
-        for item in answers:
-            success, result = _process_single_answer(
-                item['question_id'], item.get('user_answer', ''),
-                user_id, session, all_students=batch_all_students,
-            )
-            if not success:
-                return False, result  # 批量中任一题目校验失败，整体返回错误
-            results.append(result)
-        return True, {'results': results}
-
-    # 单题模式（兼容旧版）
-    return _process_single_answer(question_id, user_answer, user_id, session)
-
-
-# ============================================================
-# 2.3 查看本题答案
-# ============================================================
-
-def view_answer(session_id, question_id, user_id, advisor_name):
-    """
-    查看本题答案（查看后自动标记为错误）
-    参数:
-        session_id: 练习会话ID
-        question_id: 题目模板ID
-        user_id: 辅导员用户ID
-        advisor_name: 辅导员姓名（保留兼容）
-    """
-    # 校验会话是否存在
-    session = _get_session_data(session_id)
-    if not session:
-        return False, (4034, "练习会话不存在或已过期")
-    # 校验会话归属
-    if session.get('user_id') != user_id:
-        return False, (403, "无权操作此会话")
-
-    # 校验题目是否属于当前会话（防止查看不属于当前会话的题目答案）
-    if question_id not in session.get('template_ids', []):
-        return False, (400, f"题目{question_id}不属于当前练习会话")
-
-    # 获取题目模板
-    try:
-        template = QuestionTemplate.objects.get(id=question_id)
-    except QuestionTemplate.DoesNotExist:
-        return False, (404, "题目不存在")
-
-    # 获取当前学生ID（兼容普通模式/批量模式）
-    current_student_xid = _get_current_student_xid(session)
-    if current_student_xid is None:
-        return False, (400, "当前会话无有效学生")
-
-    # 获取学生对象及同辅导员所有学生，动态生成正确答案
-    correct_answer = ''
-    try:
-        student = Student.objects.get(id=current_student_xid)
-        all_students = list(Student.objects.filter(advisor_id=user_id))
-        _, correct_answer = _generate_dynamic_options(template, student, all_students)
-        correct_answer = correct_answer or ''
-    except Student.DoesNotExist:
-        correct_answer = ''
-
-    # 查看答案后自动标记为未通过（待巩固）
-    PracticeProgress.objects.update_or_create(
-        user_id=user_id,
-        student_id=current_student_xid,
-        template_id=question_id,
-        defaults={'is_passed': False},
-    )
-
-    return True, {
-        'correct_answer': correct_answer,
+    return {
+        'question_id': template.id,
+        'template_id': template.id,
+        'title': template.stem.replace('{name}', student.name),
+        'question_type': question_type,
+        'options': options or {},
+        'correct_answer': answer or '',
+        'reference_answer': reference,
         'analysis': template.explanation or '',
     }
 
 
-# ============================================================
-# 2.4 下一组题目（换学生）
-# ============================================================
+def _make_group(student, templates, students):
+    return [item for template in templates
+            if (item := _question_snapshot(student, template, students)) is not None]
+
+
+def _fill_group(state, student, questions):
+    state.update(
+        student_xid=student.id, student_name=student.name, questions=questions, results={},
+    )
+
+
+def _summary(state):
+    results = list(state.get('results', {}).values())
+    return {
+        'total': len(state['questions']),
+        'answered': sum(bool(result['user_answer']) for result in results),
+        'correct': sum(result['is_correct'] is True for result in results),
+        'incorrect': sum(result['is_correct'] is False and bool(result['user_answer']) for result in results),
+        'reviewed': sum(result['is_correct'] is None and bool(result['user_answer']) for result in results),
+    }
+
+
+def _public_session(record):
+    state = record.data
+    favorites = dict(PracticeFavorite.objects.filter(
+        user_id=record.user_id,
+        student_id=state['student_xid'],
+        template_id__in=[q['question_id'] for q in state['questions']],
+    ).values_list('template_id', 'id'))
+    questions = []
+    for question in state['questions']:
+        public = {key: question[key] for key in (
+            'question_id', 'template_id', 'title', 'question_type', 'options',
+        )}
+        public['favorite_id'] = favorites.get(question['question_id'])
+        questions.append(public)
+    return {
+        'session_id': record.session_id,
+        'mode': state['mode'],
+        'feedback': state['feedback'],
+        'student_xid': state['student_xid'],
+        'student_name': state['student_name'],
+        'questions': questions,
+        'results': state['results'],
+        'current_index': state['current_index'],
+        'total_count': len(state['student_ids']),
+        'group_finished': state['group_finished'],
+        'is_finished': state['is_finished'],
+        'summary': _summary(state),
+        'previous_summaries': state['previous_summaries'],
+        'progress': _calc_progress(record.user_id),
+    }
+
+
+def _calc_progress(user_id):
+    return get_practice_result(user_id, '')[1]['progress']
+
+
+def _random_group(user_id, students, templates, exclude=None):
+    passed = set(PracticeProgress.objects.filter(
+        user_id=user_id, student__advisor_id=user_id, is_passed=True,
+    ).values_list('student_id', 'template_id'))
+    others = [student for student in students if student.id != exclude]
+    random.shuffle(others)
+    current = [student for student in students if student.id == exclude]
+    for student in others + current:
+        pending = [template for template in templates if (student.id, template.id) not in passed]
+        questions = _make_group(student, pending, students)
+        if questions:
+            return student, questions
+    return None
+
+
+def _start_group(record, mode, feedback, count):
+    students = list(Student.objects.filter(advisor_id=record.user_id))
+    if not students:
+        return False, (400, '您名下暂无学生，请联系管理员导入或分配学生')
+    templates = list(QuestionTemplate.objects.filter(is_active=True).order_by('id'))
+    if not templates:
+        return False, (400, '题库暂无启用的题目，请联系管理员添加')
+    state = {
+        'mode': mode, 'feedback': feedback, 'current_index': 0, 'student_ids': [],
+        'is_finished': False, 'group_finished': False, 'previous_summaries': [],
+    }
+    if mode == 'batch':
+        selected = random.sample(students, min(count, len(students)))
+        for index, student in enumerate(selected):
+            questions = _make_group(student, templates, students)
+            if questions:
+                state['student_ids'] = [s.id for s in selected[index:]]
+                break
+        else:
+            return False, (400, '当前学生资料无法生成可作答的题目')
+    else:
+        group = _random_group(record.user_id, students, templates)
+        if group is None:
+            _clear_session(record)
+            return True, {'session_id': '', 'questions': [], 'progress': _calc_progress(record.user_id),
+                          'message': '暂无可练习的题目，可尝试多人练习或重置进度'}
+        student, questions = group
+    _fill_group(state, student, questions)
+    record.data = state
+    _save(record, renew_id=True)
+    return True, _public_session(record)
+
+
+@transaction.atomic
+def start_practice(user_id, advisor_name, *, feedback='immediate', restart=False):
+    record, _ = PracticeSession.objects.select_for_update().get_or_create(user_id=user_id)
+    if not restart and record.expires_at and record.expires_at > timezone.now() and not record.data['is_finished']:
+        return resume_practice(user_id)
+    return _start_group(record, 'random', feedback, 1)
+
+
+@transaction.atomic
+def start_batch_practice(user_id, advisor_name, count=10, *, feedback='immediate', restart=False):
+    record, _ = PracticeSession.objects.select_for_update().get_or_create(user_id=user_id)
+    if not restart and record.expires_at and record.expires_at > timezone.now() and not record.data['is_finished']:
+        return resume_practice(user_id)
+    return _start_group(record, 'batch', feedback, count)
+
+
+def resume_practice(user_id):
+    record = _owned_session(user_id)
+    if not record:
+        return True, {'session_id': '', 'questions': [], 'progress': _calc_progress(user_id)}
+    if _current_student(record) is None:
+        return False, (409, '当前学生资料已变更，请重新开始练习')
+    return True, _public_session(record)
+
+
+def _current_student(record):
+    return Student.objects.filter(
+        id=record.data['student_xid'], advisor_id=record.user_id,
+    ).first()
+
+
+def _find_question(record, question_id):
+    return next((q for q in record.data['questions'] if q['question_id'] == question_id), None)
+
+
+def _grade(question, answer):
+    kind = question['question_type']
+    if kind in OBJECTIVE_TYPES:
+        is_correct = _judge_objective_answer(answer, question['correct_answer'], kind)
+    else:
+        is_correct = None
+    return {
+        'question_id': question['question_id'],
+        'user_answer': answer,
+        'is_correct': is_correct,
+        'correct_answer': question['correct_answer'],
+        'reference_answer': question['reference_answer'],
+        'analysis': question['analysis'],
+    }
+
+
+@transaction.atomic
+def submit_answer(session_id, question_id, user_answer, user_id, advisor_name, answers=None):
+    record = _owned_session(user_id, session_id, lock=True)
+    if not record:
+        return False, EXPIRED
+    state = record.data
+    if _current_student(record) is None:
+        return False, (409, '当前学生资料已变更，请重新开始练习')
+
+    entries = answers if answers is not None else [{'question_id': question_id, 'user_answer': user_answer}]
+    if state['feedback'] == 'deferred' and answers is None:
+        return False, (400, '模拟练习请提交整组答案')
+    ids = [item['question_id'] for item in entries]
+    if len(set(ids)) != len(ids):
+        return False, (400, '同一题目只能提交一次')
+    if state['feedback'] == 'deferred' and set(ids) != {q['question_id'] for q in state['questions']}:
+        return False, (400, '请提交这一组的所有题目，未作答题目可留空')
+
+    results = state['results']
+    pending = []
+    for entry in entries:
+        qid = entry['question_id']
+        question = _find_question(record, qid)
+        if not question:
+            return False, (400, '题目不属于当前练习组')
+        answer = entry.get('user_answer', '').strip()
+        existing = results.get(str(qid))
+        if existing is not None:
+            if existing['user_answer'] != answer:
+                return False, (409, '该题已有记录，请刷新查看练习结果')
+            continue
+        if state['group_finished'] or state['is_finished']:
+            return False, (409, '本组练习已结束')
+        valid, message = _validate_answer_format(answer, question['question_type'])
+        if not valid:
+            return False, (400, message)
+        if answer and question['question_type'] in OBJECTIVE_TYPES:
+            labels = [label.strip() for label in answer.upper().replace('，', ',').split(',')]
+            if len(set(labels)) != len(labels) or any(not question['options'].get(label) for label in labels):
+                return False, (400, '请选择题目中有内容的选项')
+        pending.append((question, _grade(question, answer)))
+
+    template_ids = set(QuestionTemplate.objects.filter(
+        id__in=[question['question_id'] for question, _ in pending],
+    ).values_list('id', flat=True))
+    for question, result in pending:
+        qid = question['question_id']
+        if qid in template_ids:
+            progress, _ = PracticeProgress.objects.get_or_create(
+                user_id=user_id, student_id=state['student_xid'], template_id=qid,
+            )
+            passed = result['is_correct'] is True or (
+                question['question_type'] == 'essay' and bool(result['user_answer'])
+            )
+            if passed and not progress.is_passed:
+                progress.is_passed = True
+                progress.save(update_fields=['is_passed', 'updated_at'])
+        results[str(qid)] = result
+    if len(results) == len(state['questions']):
+        state['group_finished'] = True
+    _save(record)
+    if answers is None:
+        return True, results[str(question_id)]
+    return True, {'results': [results[str(qid)] for qid in ids], 'session': _public_session(record)}
+
+
+def view_answer(session_id, question_id, user_id, advisor_name):
+    record = _owned_session(user_id, session_id)
+    if not record:
+        return False, EXPIRED
+    if _current_student(record) is None:
+        return False, (409, '当前学生资料已变更，请重新开始练习')
+    question = _find_question(record, question_id)
+    if not question:
+        return False, (400, '题目不属于当前练习组')
+    result = record.data['results'].get(str(question_id))
+    if result:
+        return True, result
+    if record.data['feedback'] == 'deferred' and not record.data['group_finished']:
+        return False, (409, '提交整组答案后可查看解析')
+    return True, _grade(question, '')
+
+
+@transaction.atomic
+def finish_practice(session_id, user_id):
+    record = _owned_session(user_id, session_id, lock=True)
+    if not record:
+        return False, EXPIRED
+    if _current_student(record) is None:
+        return False, (409, '当前学生资料已变更，请重新开始练习')
+    record.data.update(is_finished=True, group_finished=True)
+    _save(record)
+    return True, _public_session(record)
+
+
+@transaction.atomic
+def _advance(session_id, user_id, mode):
+    record = _owned_session(user_id, session_id, lock=True)
+    if not record:
+        return False, EXPIRED
+    state = record.data
+    if state['mode'] != mode:
+        return False, (400, '练习模式不匹配')
+    if state['is_finished']:
+        return True, _public_session(record)
+    if not state['group_finished']:
+        return False, (409, '请完成本组练习后继续')
+
+    students = list(Student.objects.filter(advisor_id=user_id))
+    templates = list(QuestionTemplate.objects.filter(is_active=True).order_by('id'))
+    group = None
+    if mode == 'batch':
+        by_id = {s.id: s for s in students}
+        for index in range(state['current_index'] + 1, len(state['student_ids'])):
+            student = by_id.get(state['student_ids'][index])
+            if student is not None and (questions := _make_group(student, templates, students)):
+                state['current_index'] = index
+                group = (student, questions)
+                break
+    else:
+        group = _random_group(user_id, students, templates, exclude=state['student_xid'])
+    if group is None:
+        state['is_finished'] = True
+    else:
+        if mode == 'batch':
+            state['previous_summaries'].append(_summary(state))
+        _fill_group(state, *group)
+        state.update(group_finished=False, is_finished=False)
+    _save(record, renew_id=group is not None)
+    return True, _public_session(record)
+
 
 def next_group(session_id, user_id, advisor_name):
-    """
-    换下一组学生，删除旧 session，创建新 session
-    参数:
-        session_id: 当前练习会话ID
-        user_id: 辅导员用户ID
-        advisor_name: 辅导员姓名（保留兼容）
-    """
-    # 校验会话是否存在
-    session = _get_session_data(session_id)
-    if not session:
-        return False, (4034, "练习会话不存在或已过期")
-    # 校验会话归属
-    if session.get('user_id') != user_id:
-        return False, (403, "无权操作此会话")
-
-    # 删除旧会话
-    _del_redis(f"{SESSION_PREFIX}{session_id}")
-
-    # 找下一个未全部答对的学生（随机抽取）
-    student = _find_next_student(user_id)
-    if not student:
-        progress = _calc_progress(user_id)
-        return True, {
-            'session_id': '',
-            'student_xid': 0,
-            'student_name': '',
-            'questions': [],
-            'progress': progress,
-        }
-
-    # 获取所有启用的题目模板
-    templates = list(QuestionTemplate.objects.filter(is_active=True))
-    # 创建新会话
-    new_session_id = _next_session_id()
-    all_students = list(Student.objects.filter(advisor_id=user_id))
-    questions = _generate_questions(student, templates, all_students)
-
-    # 新会话数据存入 Redis
-    session_data = {
-        'user_id': user_id,
-        'student_xid': student.id,
-        'student_name': student.name,
-        'template_ids': [t.id for t in templates],
-    }
-    _save_session_data(new_session_id, session_data)
-    progress = _calc_progress(user_id)
-
-    return True, {
-        'session_id': new_session_id,
-        'student_xid': student.id,
-        'student_name': student.name,
-        'questions': questions,
-        'progress': progress,
-    }
+    return _advance(session_id, user_id, 'random')
 
 
-# ============================================================
-# 2.5 重置练习进度
-# ============================================================
+def next_person(session_id, user_id, advisor_name):
+    return _advance(session_id, user_id, 'batch')
 
+
+def get_batch_progress(session_id, user_id):
+    record = _owned_session(user_id, session_id)
+    if not record:
+        return False, EXPIRED
+    if record.data['mode'] != 'batch':
+        return False, (400, '该会话不是多人练习')
+    if _current_student(record) is None:
+        return False, (409, '当前学生资料已变更，请重新开始练习')
+    return True, _public_session(record)
+
+
+def _clear_session(record):
+    record.session_id = ''
+    record.data = {}
+    record.expires_at = None
+    record.save(update_fields=['session_id', 'data', 'expires_at'])
+
+
+@transaction.atomic
 def reset_progress(user_id):
-    """
-    清空该辅导员所有答对记录，全部重新进入待练
-    参数:
-        user_id: 辅导员用户ID
-    """
+    record, _ = PracticeSession.objects.select_for_update().get_or_create(user_id=user_id)
     PracticeProgress.objects.filter(user_id=user_id).delete()
+    _clear_session(record)
     return True, {}
 
 
-# ============================================================
-# 2.6 练习结果统计
-# ============================================================
-
 def get_practice_result(user_id, advisor_name):
-    """
-    练习结果统计
-    参数:
-        user_id: 辅导员用户ID
-        advisor_name: 辅导员姓名（保留兼容）
-    """
-    # 获取所有启用的题目模板
-    templates = list(QuestionTemplate.objects.filter(is_active=True))
-    # 获取该辅导员名下的所有学生（通过 FK advisor_id 匹配）
-    students = list(Student.objects.filter(advisor_id=user_id))
-    template_ids = [t.id for t in templates]
-
-    # 计算总题数和已通过题数
-    total = len(students) * len(templates) if templates and students else 0
-    passed = PracticeProgress.objects.filter(
-        user_id=user_id,
-        template_id__in=template_ids,
-        is_passed=True,
-    ).count() if template_ids else 0
-
-    # 统计错误题型分布（按学生×模板维度统计每条未通过记录）
-    wrong_distribution = {'single': 0, 'multi': 0, 'judge': 0, 'essay': 0}
-    redo_count = 0
-    if template_ids and students:
-        # 查询所有未通过的练习记录，按 template_id 分组统计
-        wrong_records = PracticeProgress.objects.filter(
-            user_id=user_id,
-            template_id__in=template_ids,
-            is_passed=False,
-        ).values('template_id')
-        # 构建 template_id → 题型映射
-        template_type_map = {t.id: t.question_type for t in templates}
-        for wr in wrong_records:
-            qtype = template_type_map.get(wr['template_id'], '')
-            if qtype in wrong_distribution:
-                wrong_distribution[qtype] += 1
-                redo_count += 1
-
-    progress = round(passed / total, 4) if total > 0 else 1.0
-
+    templates = {
+        template.id: _resolve_generated_question_type(template)
+        for template in QuestionTemplate.objects.filter(is_active=True).only('id', 'question_type', 'param_field')
+    }
+    student_count = Student.objects.filter(advisor_id=user_id).count()
+    total = student_count * len(templates)
+    progress = PracticeProgress.objects.filter(
+        user_id=user_id, student__advisor_id=user_id, template_id__in=templates,
+    )
+    passed = progress.filter(is_passed=True).count()
+    wrong = dict.fromkeys(OBJECTIVE_TYPES, 0)
+    pending_counts = progress.filter(is_passed=False).values('template_id').annotate(count=models.Count('id'))
+    for pending in pending_counts:
+        kind = templates[pending['template_id']]
+        if kind in wrong:
+            wrong[kind] += pending['count']
     return True, {
-        'total_questions': total,
-        'passed_questions': passed,
-        'progress': progress,
-        'wrong_distribution': wrong_distribution,
-        'redo_count': redo_count,
+        'total_questions': total, 'passed_questions': passed,
+        'progress': round(passed / total, 4) if total else 0,
+        'wrong_distribution': wrong, 'redo_count': sum(wrong.values()),
     }
 
-
-# ============================================================
-# 3. 收藏夹模块
-# ============================================================
 
 def get_favorites_list(user_id, advisor_name, page=1, size=10, sort_type='time_desc', keyword=''):
-    """
-    3.1 收藏列表（分页），支持按学生姓名搜索
-    参数:
-        user_id: 辅导员用户ID
-        advisor_name: 辅导员姓名（用于搜索学生）
-        page: 页码
-        size: 每页数量
-        sort_type: 排序方式（time_desc / name_asc）
-        keyword: 学生姓名关键词
-    """
-    # 查询该辅导员的收藏记录
-    qs = PracticeFavorite.objects.filter(user_id=user_id)
-
-    # 按学生姓名关键词过滤：先找到匹配的学生ID集合，再筛选收藏记录
+    records = PracticeFavorite.objects.filter(user_id=user_id, student__advisor_id=user_id)
     if keyword:
-        matching_ids = set(
-            Student.objects.filter(
-                advisor_id=user_id,
-                name__icontains=keyword,
-            ).values_list('id', flat=True)
-        )
-        if matching_ids:
-            qs = qs.filter(student_id__in=matching_ids)
-        else:
-            # 无匹配学生，返回空结果（pages=1 与正常分页逻辑一致）
-            return True, {
-                'list': [],
-                'total': 0,
-                'pages': 1,
-            }
-
-    # 排序处理
-    if sort_type == 'name_asc':
-        qs = qs.order_by('student_id', '-created_at')
-    else:
-        qs = qs.order_by('-created_at')
-
-    # 分页计算
-    total = qs.count()
+        records = records.filter(student__name__icontains=keyword)
+    order = {
+        'time_asc': ('created_at', 'id'),
+        'name_asc': ('student__name', '-created_at', '-id'),
+    }.get(sort_type, ('-created_at', '-id'))
+    records = records.select_related('student', 'template').order_by(*order)
+    total = records.count()
     pages = max(1, math.ceil(total / size))
-    items = qs[(page - 1) * size: page * size]
-
-    # 批量获取学生姓名（列表展示用）
-    student_ids = list(set(i.student_id for i in items))
-    student_map = {}
-    if student_ids:
-        for s in Student.objects.filter(id__in=student_ids):
-            student_map[s.id] = s.name
-
-    # 组装结果列表（直接使用收藏时的快照数据）
-    result_list = [
-        {
-            'favorite_id': i.id,
-            'student_xid': i.student_id,
-            'student_name': student_map.get(i.student_id, str(i.student_id)),
-            'question_title': i.question_title or '',
-            'question_type': i.question_type or '',
-            'options': i.options or {},
-            'correct_answer': i.correct_answer or '',
-            'create_time': timezone.localtime(i.created_at).strftime('%Y-%m-%d %H:%M:%S') if i.created_at else '',
-        }
-        for i in items
-    ]
-    # name_asc 模式：在 Python 端按学生姓名排序
-    if sort_type == 'name_asc':
-        result_list.sort(key=lambda x: x['student_name'])
-
+    page = min(page, pages)
+    items = records[(page - 1) * size:page * size]
     return True, {
-        'list': result_list,
-        'total': total,
-        'pages': pages,
+        'list': [{
+            'favorite_id': item.id, 'student_xid': item.student_id, 'student_name': item.student.name,
+            'question_title': item.question_title or item.template.stem.replace('{name}', item.student.name),
+            'question_type': item.question_type or item.template.question_type, 'options': item.options or {},
+            'correct_answer': item.correct_answer or '',
+            'create_time': timezone.localtime(item.created_at).strftime('%Y-%m-%d %H:%M:%S'),
+        } for item in items],
+        'total': total, 'pages': pages, 'page': page,
     }
 
 
+@transaction.atomic
 def add_favorite(session_id, question_id, user_id):
-    """
-    3.2 收藏题目（收藏时快照保存原题的题干、选项、正确答案）
-    参数:
-        session_id: 练习会话ID
-        question_id: 题目模板ID
-        user_id: 辅导员用户ID
-    """
-    # 校验会话是否存在
-    session = _get_session_data(session_id)
-    if not session:
-        return False, (4034, "练习会话不存在或已过期")
-    # 校验会话归属
-    if session.get('user_id') != user_id:
-        return False, (403, "无权操作此会话")
-
-    # 获取当前学生ID和姓名（兼容普通模式/批量模式）
-    current_student_xid = _get_current_student_xid(session)
-    current_student_name = _get_current_student_name(session)
-    if current_student_xid is None:
-        return False, (400, "当前会话无有效学生")
-
-    # 校验题目是否属于当前会话（防止收藏不属于当前会话的题目）
-    if question_id not in session.get('template_ids', []):
-        return False, (400, f"题目{question_id}不属于当前练习会话")
-
-    # 检查是否已收藏（幂等操作）
-    existing = PracticeFavorite.objects.filter(
-        user_id=user_id,
-        student_id=current_student_xid,
-        template_id=question_id,
-    ).first()
-    if existing:
-        return True, {'favorite_id': existing.id}
-
-    # 获取题目模板，生成原题快照数据
-    try:
-        template = QuestionTemplate.objects.get(id=question_id)
-    except QuestionTemplate.DoesNotExist:
-        return False, (404, "题目不存在")
-
-    # 获取学生及同辅导员所有学生，动态生成选项和正确答案
-    student = Student.objects.get(id=current_student_xid)
-    all_students = list(Student.objects.filter(advisor_id=user_id))
-    options, correct_answer = _generate_dynamic_options(template, student, all_students)
-    correct_answer = correct_answer or ''
-
-    # 渲染题干（将 {name} 替换为学生姓名）
-    question_title = template.stem.replace('{name}', current_student_name)
-
-    # 新建收藏记录（含快照数据）
-    fav = PracticeFavorite.objects.create(
-        user_id=user_id,
-        student_id=current_student_xid,
-        template_id=question_id,
-        question_title=question_title,
-        question_type=template.question_type,
-        options=options,
-        correct_answer=correct_answer,
+    record = _owned_session(user_id, session_id, lock=True)
+    if not record:
+        return False, EXPIRED
+    student = _current_student(record)
+    question = _find_question(record, question_id)
+    if student is None or not question or not QuestionTemplate.objects.filter(id=question_id).exists():
+        return False, (404, '题目或学生已不存在')
+    item, _ = PracticeFavorite.objects.get_or_create(
+        user_id=user_id, student=student, template_id=question_id,
+        defaults={
+            'question_title': question['title'][:500], 'question_type': question['question_type'],
+            'options': question['options'], 'correct_answer': question['correct_answer'],
+        },
     )
-    return True, {'favorite_id': fav.id}
+    return True, {'favorite_id': item.id}
 
 
 def remove_favorite(favorite_id, user_id):
@@ -732,223 +491,48 @@ def clear_favorites(user_id):
 # ============================================================
 
 def replay_favorite(favorite_id, user_answer, user_id):
-    """
-    3.5 收藏题目回放练习（基于快照数据，不关联练习进度）
-    参数:
-        favorite_id: 收藏记录ID
-        user_answer: 用户提交的答案
-        user_id: 辅导员用户ID
-    返回值: (success, data_or_error)
-        data: {favorite_id, is_correct, correct_answer, question_title, question_type}
-    """
-    # 校验收藏记录归属
-    try:
-        fav = PracticeFavorite.objects.get(id=favorite_id, user_id=user_id)
-    except PracticeFavorite.DoesNotExist:
-        return False, (404, "收藏记录不存在")
-
-    # 校验答案格式（空答案跳过，允许未作答）
-    if user_answer.strip():
-        valid, err_msg = _validate_answer_format(user_answer, fav.question_type)
-        if not valid:
-            return False, (400, err_msg)
-
-    # 客观题用快照的正确答案判对错
+    item = PracticeFavorite.objects.select_related('student', 'template').filter(
+        id=favorite_id, user_id=user_id, student__advisor_id=user_id,
+    ).first()
+    if item is None:
+        return False, (404, '收藏记录不存在')
+    question_type = item.question_type or item.template.question_type
+    if question_type in OBJECTIVE_TYPES and not item.correct_answer:
+        return False, (409, '这条旧收藏缺少答案，请从练习中重新收藏')
+    valid, message = _validate_answer_format(user_answer, question_type)
+    if not valid:
+        return False, (400, message)
     is_correct = None
-    if fav.question_type in ('single', 'multi', 'judge'):
-        if fav.question_type == 'multi':
-            # 多选题：归一化后比较，避免 "B,A" vs "A,B" 误判
-            is_correct = (
-                _normalize_multi_answer(user_answer) == _normalize_multi_answer(fav.correct_answer or '')
-            )
-        else:
-            # 单选题/判断题：直接去空格转大写后比较
-            is_correct = (user_answer.strip().upper() == (fav.correct_answer or '').strip().upper())
-
+    if question_type in OBJECTIVE_TYPES:
+        is_correct = _judge_objective_answer(user_answer, item.correct_answer, question_type)
     return True, {
-        'favorite_id': fav.id,
-        'is_correct': is_correct,
-        'correct_answer': fav.correct_answer or '',
-        'question_title': fav.question_title or '',
-        'question_type': fav.question_type or '',
+        'favorite_id': item.id, 'is_correct': is_correct, 'correct_answer': item.correct_answer,
+        'question_title': item.question_title, 'question_type': question_type,
+        'reference_answer': _build_essay_reference_answer(ExamQuestion(student=item.student))
+        if question_type == 'essay' else {},
     }
 
 
-# ============================================================
-# 4. 多人逐个练习模式
-# ============================================================
-
-def start_batch_practice(user_id, advisor_name, count=10):
-    """
-    4.1 开始多人逐个练习
-    随机选取指定数量的学生，按顺序逐个出题
-    参数:
-        user_id: 辅导员用户ID
-        advisor_name: 辅导员姓名（保留兼容）
-        count: 练习人数（默认10，不足则取实际人数）
-    返回值: (success, data_or_error)
-    """
-    # 获取该辅导员名下的所有学生
-    all_students = list(Student.objects.filter(advisor_id=user_id))
-    if not all_students:
-        return False, (4001, "您名下暂无学生，无法开始练习")
-
-    # 获取所有启用的题目模板
-    templates = list(QuestionTemplate.objects.filter(is_active=True))
-    if not templates:
-        return False, (4002, "暂无启用的题目模板，无法开始练习")
-
-    # 随机选取指定数量的学生（不足则全选）
-    actual_count = min(count, len(all_students))
-    selected_students = random.sample(all_students, actual_count)
-
-    # 构建学生列表（有序，供逐个遍历）
-    student_list = [
-        {'student_xid': s.id, 'student_name': s.name}
-        for s in selected_students
-    ]
-
-    # 为第1个学生生成题目
-    first_student = selected_students[0]
-    questions = _generate_questions(first_student, templates, all_students)
-
-    # 生成唯一会话ID
-    session_id = _next_session_id()
-
-    # 会话数据存入 Redis（TTL=4小时，多人练习时间更长）
-    session_data = {
-        'user_id': user_id,
-        'mode': 'batch',
-        'student_list': student_list,
-        'current_index': 0,
-        'template_ids': [t.id for t in templates],
-    }
-    _save_session_data(session_id, session_data, ttl=14400)
-
-    progress = _calc_progress(user_id)
-
-    return True, {
-        'session_id': session_id,
-        'current_index': 0,
-        'total_count': actual_count,
-        'student_xid': first_student.id,
-        'student_name': first_student.name,
-        'questions': questions,
-        'progress': progress,
-    }
-
-
-def next_person(session_id, user_id, advisor_name):
-    """
-    4.2 切换到下一个人
-    在同一会话中推进 current_index，为下一个学生生成题目
-    参数:
-        session_id: 练习会话ID
-        user_id: 辅导员用户ID
-        advisor_name: 辅导员姓名（保留兼容）
-    返回值: (success, data_or_error)
-    """
-    # 校验会话是否存在
-    session = _get_session_data(session_id)
-    if not session:
-        return False, (4034, "练习会话不存在或已过期")
-    # 校验会话归属
-    if session.get('user_id') != user_id:
-        return False, (403, "无权操作此会话")
-    # 校验会话模式
-    if session.get('mode') != 'batch':
-        return False, (400, "该接口仅适用于多人逐个练习模式")
-
-    # 推进到下一个人
-    current_index = session.get('current_index', 0) + 1
-    student_list = session.get('student_list', [])
-
-    # 所有人已练习完毕
-    if current_index >= len(student_list):
-        progress = _calc_progress(user_id)
-        return True, {
-            'session_id': session_id,
-            'current_index': current_index,
-            'total_count': len(student_list),
-            'student_xid': 0,
-            'student_name': '',
-            'questions': [],
-            'progress': progress,
-            'is_finished': True,
-        }
-
-    # 获取下一个学生信息
-    next_student_info = student_list[current_index]
-    next_student_xid = next_student_info['student_xid']
-
-    # 获取学生对象
+def practice_option_image(user_id, option, session_id=None, question_id=None, favorite_id=None):
+    if favorite_id is not None:
+        options = PracticeFavorite.objects.filter(
+            id=favorite_id, user_id=user_id, student__advisor_id=user_id,
+        ).values_list('options', flat=True).first()
+    else:
+        record = _owned_session(user_id, session_id)
+        question = _find_question(record, question_id) if record and _current_student(record) else None
+        options = question['options'] if question else None
+    value = (options or {}).get(option)
+    prefix = f"{settings.MEDIA_URL}students_photo/"
+    if not isinstance(value, str) or not value.startswith(prefix) or not IMAGE_EXT_PATTERN.search(value):
+        return None
     try:
-        next_student = Student.objects.get(id=next_student_xid)
-    except Student.DoesNotExist:
-        return False, (404, f"学生{next_student_xid}不存在")
-
-    # 获取题目模板和同辅导员所有学生
-    templates = list(QuestionTemplate.objects.filter(is_active=True))
-    all_students = list(Student.objects.filter(advisor_id=user_id))
-
-    # 为下一个学生生成题目
-    questions = _generate_questions(next_student, templates, all_students)
-
-    # 更新会话中的 current_index
-    session['current_index'] = current_index
-    _save_session_data(session_id, session, ttl=14400)
-
-    progress = _calc_progress(user_id)
-
-    return True, {
-        'session_id': session_id,
-        'current_index': current_index,
-        'total_count': len(student_list),
-        'student_xid': next_student_xid,
-        'student_name': next_student_info['student_name'],
-        'questions': questions,
-        'progress': progress,
-        'is_finished': False,
-    }
-
-
-def get_batch_progress(session_id, user_id):
-    """
-    4.3 查询多人逐个练习的整体进度
-    参数:
-        session_id: 练习会话ID
-        user_id: 辅导员用户ID
-    返回值: (success, data_or_error)
-    """
-    # 校验会话是否存在
-    session = _get_session_data(session_id)
-    if not session:
-        return False, (4034, "练习会话不存在或已过期")
-    # 校验会话归属
-    if session.get('user_id') != user_id:
-        return False, (403, "无权操作此会话")
-    # 校验会话模式
-    if session.get('mode') != 'batch':
-        return False, (400, "该接口仅适用于多人逐个练习模式")
-
-    current_index = session.get('current_index', 0)
-    student_list = session.get('student_list', [])
-
-    # 已完成的学生列表
-    finished_students = [
-        student_list[i]['student_name']
-        for i in range(min(current_index, len(student_list)))
-    ]
-
-    # 当前学生姓名
-    current_student_name = ''
-    if current_index < len(student_list):
-        current_student_name = student_list[current_index]['student_name']
-
-    return True, {
-        'current_index': current_index,
-        'total_count': len(student_list),
-        'current_student_name': current_student_name,
-        'finished_students': finished_students,
-        'is_finished': current_index >= len(student_list),
-    }
+        root = Path(settings.STUDENT_PHOTO_DIR).resolve()
+        file = (root / value.removeprefix(prefix)).resolve()
+        if file.is_relative_to(root) and file.is_file():
+            response = FileResponse(file.open('rb'))
+            response['Cache-Control'] = 'private, no-store'
+            return response
+    except (OSError, ValueError, RuntimeError):
+        return None
+    return None

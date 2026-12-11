@@ -1,866 +1,381 @@
 <template>
-  <div class="practice-container">
-    <PageHeader
-      title="日常练习"
-      description="随机抽取学生档案生成题目，在作答与复盘中持续巩固业务知识。"
-    >
+  <div class="learning-page practice" v-loading="busy && !session">
+    <PageHeader title="日常练习" description="逐题巩固学生信息，或完成整组模拟练习。">
       <template #actions>
-        <el-button @click="goBackToWorkbench">返回工作台</el-button>
+        <el-button @click="router.push('/exam-status')">返回工作台</el-button>
+        <el-button type="primary" plain @click="router.push('/collection')">我的收藏</el-button>
       </template>
     </PageHeader>
 
-    <!-- ==================== 学生信息卡片 ==================== -->
-    <div v-if="sessionId" class="student-card">
-      <div class="student-info">
-        <span class="student-label">当前学生：</span>
-        <span class="student-name">{{ studentName }}</span>
-        <span class="student-id">（学号：{{ studentXid }}）</span>
-      </div>
-      <div class="student-progress">
-        <span class="progress-label">练习进度：</span>
-        <el-progress
-          :percentage="Math.round(practiceProgress * 100)"
-          :stroke-width="6"
-          style="width: 200px"
-        />
-      </div>
-      <el-button type="text" @click="handleSwitchStudent">切换学生</el-button>
+    <div v-if="error" class="learning-error">
+      <el-alert :title="error" type="error" :closable="false" show-icon />
+      <el-button :disabled="busy" @click="reload">重新载入</el-button>
     </div>
 
-    <!-- ==================== 收藏夹按钮（右下角） ==================== -->
-    <div class="collection-button-wrapper">
-      <el-button
-        type="primary"
-        round
-        size="small"
-        icon="Collection"
-        @click="goToCollection"
-        class="collection-btn"
-      >
-        收藏夹
-      </el-button>
+    <div class="practice-steps" aria-label="练习流程">
+      <span :aria-current="!session || choosing ? 'step' : undefined">选择练习</span>
+      <span :aria-current="session && !choosing && !session.group_finished ? 'step' : undefined">作答</span>
+      <span :aria-current="session && !choosing && session.group_finished ? 'step' : undefined">复盘</span>
     </div>
 
-    <!-- ==================== 练习内容区域 ==================== -->
-    <div v-if="currentQuestion" class="practice-content">
-      <!-- 进度条 -->
-      <div class="progress-bar">
-        <el-progress :percentage="progressPercent" :stroke-width="8" />
-        <span class="progress-text">第 {{ currentIndex + 1 }} / {{ totalCount }} 题</span>
+    <div class="learning-grid">
+      <el-card v-if="!session || choosing" shadow="never" class="learning-card">
+        <template #header><h2>开始练习</h2></template>
+        <el-form label-position="top" @submit.prevent="start">
+          <el-form-item label="答题方式">
+            <el-radio-group v-model="feedback" class="learning-mode-list">
+              <el-radio value="immediate" border>
+                <strong>日常练习 · 逐题反馈</strong><span>每题提交后查看结果</span>
+              </el-radio>
+              <el-radio value="deferred" border>
+                <strong>模拟练习 · 整组交卷</strong><span>交卷后统一查看结果</span>
+              </el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="学生范围">
+            <el-radio-group v-model="mode" class="learning-inline-options">
+              <el-radio value="random">随机一名学生</el-radio>
+              <el-radio value="batch">多人依次练习</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item v-if="mode === 'batch'" label="练习人数">
+            <el-input-number v-model="count" :min="1" :max="50" />
+          </el-form-item>
+          <div class="learning-actions">
+            <el-button type="primary" native-type="submit" :loading="busy">开始练习</el-button>
+            <el-button v-if="session" :disabled="busy" @click="choosing = false">返回当前练习</el-button>
+          </div>
+        </el-form>
+      </el-card>
+
+      <div v-else class="learning-grid-main">
+        <el-card shadow="never" class="learning-card session-card">
+          <template #header>
+            <div class="learning-card-heading">
+              <h2>{{ session.group_finished ? (session.is_finished ? '练习已结束' : '本组复盘') : session.feedback === 'deferred' ? '模拟练习' : '逐题练习' }}</h2>
+              <el-button :disabled="busy" @click="choosing = true">新开练习</el-button>
+            </div>
+          </template>
+          <div class="session-meta">
+            <strong>{{ session.student_name }}</strong>
+            <span>学号 {{ session.student_xid }}</span>
+            <el-tag v-if="session.mode === 'batch'" size="small" round>
+              第 {{ session.current_index + 1 }} / {{ session.total_count }} 位学生
+            </el-tag>
+          </div>
+          <p v-if="session.previous_summaries.length" class="learning-muted">
+            已完成 {{ session.previous_summaries.length }} 位学生，前几组共答对 {{ previousCorrect }} 题
+          </p>
+          <dl v-if="session.group_finished" class="summary-grid">
+            <div><dt>本组作答</dt><dd>{{ session.summary.answered }} / {{ session.summary.total }}</dd></div>
+            <div><dt>答对</dt><dd class="result-good">{{ session.summary.correct }}</dd></div>
+            <div><dt>答错</dt><dd class="result-error">{{ session.summary.incorrect }}</dd></div>
+            <div><dt>简答已作答</dt><dd>{{ session.summary.reviewed }}</dd></div>
+          </dl>
+        </el-card>
+
+        <PracticeCard
+          v-if="currentQuestion && visibleQuestions.length"
+          :key="session.session_id + ':' + currentQuestion.question_id"
+          v-model="drafts[currentQuestion.question_id]"
+          :question="currentQuestion"
+          :number="currentIndex + 1"
+          :result="currentResult"
+          :session-id="session.session_id"
+          :can-collect="session.feedback === 'immediate' || session.group_finished"
+          :busy="busy"
+          :locked="session.group_finished"
+          @favorite="toggleFavorite"
+        >
+          <div class="learning-actions question-controls">
+            <div class="learning-actions">
+              <el-button :disabled="busy || visibleIndex <= 0" @click="moveQuestion(-1)">上一题</el-button>
+              <el-button
+                :disabled="busy || visibleIndex < 0 || visibleIndex >= visibleQuestions.length - 1"
+                @click="moveQuestion(1)"
+              >下一题</el-button>
+            </div>
+            <div class="learning-actions">
+              <template v-if="session.feedback === 'immediate' && !session.group_finished && !currentResult">
+                <el-button :disabled="busy" @click="submitCurrent(true)">跳过并看答案</el-button>
+                <el-button
+                  type="primary" :disabled="!hasDraft(currentQuestion)" :loading="busy" @click="submitCurrent(false)"
+                >提交本题</el-button>
+              </template>
+            </div>
+          </div>
+        </PracticeCard>
+        <el-card v-else-if="session.group_finished" shadow="never" class="learning-card">
+          <el-empty :description="reviewFilter === 'incorrect' ? '本组没有错题' : '本组没有未答题'">
+            <el-button @click="reviewFilter = 'all'">查看全部题目</el-button>
+          </el-empty>
+        </el-card>
       </div>
 
-      <!-- 题目卡片 -->
-      <PracticeCard
-        ref="practiceCardRef"
-        :question="currentQuestion"
-        :question-number="currentIndex + 1"
-        :is-collected="isCurrentCollected"
-        :correct-answer="correctAnswer"
-        @submit="handleSubmitAnswer"
-        @next="handleNextQuestion"
-        @collect="handleCollect"
-        @uncollect="handleUncollect"
-      />
+      <aside class="learning-aside" aria-label="练习进度">
+        <el-card v-if="session && !choosing" shadow="never" class="learning-card">
+          <template #header><h2>答题卡</h2></template>
+          <el-radio-group v-if="session.group_finished" v-model="reviewFilter" class="review-filter" size="small" aria-label="复盘范围">
+            <el-radio-button value="all">全部</el-radio-button>
+            <el-radio-button value="incorrect">只看错题</el-radio-button>
+            <el-radio-button value="unanswered">查看未答</el-radio-button>
+          </el-radio-group>
+          <template v-else>
+            <p class="learning-muted">已作答 {{ answered }} / {{ questions.length }} 题</p>
+            <el-progress :percentage="answerPercent" :show-text="false" class="learning-progress" />
+          </template>
+          <div class="question-nav" aria-label="题号导航">
+            <button
+              v-for="{ question, index } in visibleQuestions" :key="question.question_id"
+              type="button" :class="questionButtonType(question, index)"
+              :aria-current="index === currentIndex ? 'step' : undefined"
+              :aria-label="'第 ' + (index + 1) + ' 题，' + questionState(question).label"
+              :disabled="busy" @click="currentIndex = index"
+            >{{ index + 1 }}</button>
+          </div>
+          <div class="question-legend">
+            <template v-if="session.group_finished">
+              <span><i class="correct"></i>答对</span>
+              <span><i class="incorrect"></i>答错</span>
+              <span><i class="answered"></i>简答已作答</span>
+            </template>
+            <span v-else><i class="answered"></i>已作答</span>
+            <span><i></i>未作答</span>
+          </div>
+          <div class="learning-actions session-actions">
+            <el-button
+              v-if="!session.group_finished && session.feedback === 'deferred'"
+              type="primary" :loading="busy" @click="submitGroup"
+            >提交整组并复盘</el-button>
+            <el-button
+              v-if="session.group_finished && !session.is_finished"
+              type="primary" :loading="busy" @click="advance"
+            >{{ session.mode === 'batch' ? '下一位学生' : '换一位学生' }}</el-button>
+            <el-button
+              v-if="!session.is_finished && (session.feedback === 'immediate' || session.group_finished)"
+              :disabled="busy" @click="finish"
+            >结束练习</el-button>
+          </div>
+        </el-card>
 
-      <!-- 答题结果提示 -->
-      <div
-        v-if="submitResult !== null"
-        class="result-tip"
-        :class="submitResult.isCorrect ? 'correct' : 'incorrect'"
-      >
-        <el-icon v-if="submitResult.isCorrect"><Check /></el-icon>
-        <el-icon v-else><Close /></el-icon>
-        <span>{{
-          submitResult.isCorrect
-            ? '回答正确！'
-            : `回答错误，正确答案是 ${formatAnswer(submitResult.correctAnswer, currentQuestion?.type)}`
-        }}</span>
-      </div>
-    </div>
-
-    <!-- ==================== 开始练习提示 ==================== -->
-    <div v-else class="start-prompt">
-      <el-empty description="点击下方按钮开始练习" />
-      <el-button type="primary" size="large" @click="handleStartPractice">开始随机练习</el-button>
-      <p class="prompt-tip">系统将随机选取一名学生，基于题库模板生成一组题目供您练习</p>
-      <p class="prompt-tip">若有未完成的练习，系统将自动恢复</p>
-    </div>
-
-    <!-- ==================== 底部操作栏 ==================== -->
-    <div v-if="currentQuestion" class="bottom-actions">
-      <el-button @click="handleFinishPractice">结束练习</el-button>
-      <div class="action-stats">
-        <span>正确：{{ correctCount }}</span>
-        <span>错误：{{ incorrectCount }}</span>
-        <span>正确率：{{ correctRate }}%</span>
-      </div>
+        <el-card v-if="stats" shadow="never" class="learning-card">
+          <template #header>
+            <div class="learning-card-heading">
+              <h2>累计练习进度</h2>
+              <el-button link type="danger" :disabled="busy" @click="reset">重置练习进度</el-button>
+            </div>
+          </template>
+          <div class="learning-milestone">
+            <el-progress type="circle" :width="84" :stroke-width="7" :percentage="Math.round(stats.progress * 100)" />
+            <div>
+              <strong>{{ stats.passed_questions }} / {{ stats.total_questions }}</strong>
+              <p class="learning-muted">已答对或完成</p>
+              <p class="learning-muted">待巩固 {{ stats.redo_count }} 题</p>
+            </div>
+          </div>
+        </el-card>
+      </aside>
     </div>
   </div>
 </template>
 
 <script setup>
-/**
- * 日常练习页面逻辑
- * 处理开始练习、答题、收藏等功能
- * 接口遵循 V1.5 接口文档规范
- */
-import { ref, computed, nextTick } from 'vue' // 引入Vue响应式API
-import { useRouter } from 'vue-router' // 引入Vue Router
-import { ElMessage } from 'element-plus' // 引入Element Plus消息组件
-import { Check, Close } from '@element-plus/icons-vue' // 引入Element Plus图标
-import PracticeCard from '@/components/PracticeCard.vue' // 引入练习题目卡片组件
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessageBox } from 'element-plus'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import '@/styles/counselor-learning.css'
+import PracticeCard from '@/components/PracticeCard.vue'
 import {
-  startPractice,
+  addCollection, finishPractice, getPracticeResult, nextPracticePerson, nextQuestionGroup,
+  removeCollection, resetPracticeProgress, resumePractice, startBatchPractice, startPractice,
   submitPracticeAnswer,
-  nextQuestionGroup,
-  addCollection,
-  removeCollection,
-} from '@/api/practice' // 引入练习相关API
+} from '@/api/practice'
 
-// 获取路由实例
 const router = useRouter()
-
-function goBackToWorkbench() {
-  router.push('/exam-status')
-}
-
-// ==================== 状态定义 ====================
-const sessionId = ref('') // 练习会话ID
-const studentXid = ref(null) // 学生学号
-const studentName = ref('') // 学生姓名
-const practiceProgress = ref(0) // 练习进度
-const questions = ref([]) // 题目列表
-const currentIndex = ref(0) // 当前题目索引
-const currentQuestion = ref(null) // 当前题目
-const practiceCardRef = ref(null) // 题目卡片引用
-// 已收藏的题目 Map：key 为 questionId，value 为 favorite_id
-const collectedIds = ref(new Map())
-const submitResult = ref(null) // 答题结果（包含isCorrect和correctAnswer）
-const submitResults = ref([]) // 所有答题结果记录
-const isLoading = ref(false) // 加载状态
-const correctAnswer = ref('') // 当前题目正确答案（从提交答案接口获取）
-
-// ==================== 从 localStorage 恢复收藏状态 ====================
-const savedCollected = localStorage.getItem('practice_collected')
-if (savedCollected) {
-  try {
-    const parsed = JSON.parse(savedCollected)
-    collectedIds.value = new Map(parsed)
-  } catch (e) {
-    collectedIds.value = new Map()
-  }
-}
-
-// ==================== 计算属性 ====================
-const totalCount = computed(() => questions.value.length) // 总题目数
-const progressPercent = computed(() => {
-  if (totalCount.value === 0) return 0
-  return Math.round(((currentIndex.value + 1) / totalCount.value) * 100)
-}) // 答题进度百分比
-const correctCount = computed(() => {
-  // 统计正确数量
-  return submitResults.value.filter((r) => r && r.isCorrect).length
-}) // 正确数量
-const incorrectCount = computed(() => {
-  return submitResults.value.length - correctCount.value
-}) // 错误数量
-const correctRate = computed(() => {
-  if (submitResults.value.length === 0) return 0
-  return Math.round((correctCount.value / submitResults.value.length) * 100)
-}) // 正确率
-const isCurrentCollected = computed(() => {
-  return currentQuestion.value ? collectedIds.value.has(currentQuestion.value.question_id) : false
-}) // 当前题目是否已收藏
-
-// ==================== 方法定义 ====================
-/**
- * 开始练习/恢复练习
- */
-async function handleStartPractice() {
-  isLoading.value = true
-  try {
-    const res = await startPractice()
-    const data = res.data || res
-
-    // 保存会话信息
-    sessionId.value = data.session_id
-    studentXid.value = data.student_xid
-    studentName.value = data.student_name
-    practiceProgress.value = data.progress || 0
-
-    // 转换题目数据格式（适配组件使用）
-    questions.value = (data.questions || []).map((q) => {
-      console.log('题目原始数据:', q)
-      const convertedType =
-        q.question_type === 'single'
-          ? 'single'
-          : q.question_type === 'multi'
-            ? 'multiple'
-            : q.question_type === 'judge'
-              ? 'judge'
-              : 'short'
-
-      const convertedQuestion = {
-        question_id: q.question_id,
-        template_id: q.template_id,
-        id: q.question_id,
-        type: convertedType,
-        content: q.title || '无题目内容',
-        options: convertOptions(q.options, q.question_type),
-        answer: (() => {
-          if (q.question_type === 'multi') {
-            return normalizeMultiAnswer(q.correct_answer)
-          } else if (q.question_type === 'judge') {
-            // 判断题答案转换：true/'true' -> 'A'（正确），false/'false' -> 'B'（错误）
-            return q.correct_answer === true || q.correct_answer === 'true' ? 'A' : 'B'
-          }
-          return q.correct_answer
-        })(),
-        score: 1,
-      }
-
-      console.log('转换后题目:', convertedQuestion)
-      return convertedQuestion
-    })
-
-    currentIndex.value = 0
-    submitResults.value = []
-    submitResult.value = null
-    correctAnswer.value = ''
-    collectedIds.value.clear() // 清空收藏状态（开始新的练习）
-    localStorage.removeItem('practice_collected') // 清除本地收藏缓存
-
-    if (questions.value.length > 0) {
-      // 使用 nextTick 确保 DOM 完全更新后再切换条件渲染
-      await nextTick()
-      currentQuestion.value = questions.value[0]
-    }
-  } catch (error) {
-    console.error('获取练习题目失败', error)
-    ElMessage.error('获取练习题目失败')
-  } finally {
-    isLoading.value = false
-  }
-}
-
-/**
- * 转换选项格式（将对象格式转换为数组格式）
- * @param {Object} options - 接口返回的选项对象
- * @param {string} questionType - 题目类型
- * @returns {Array} 转换后的选项数组
- */
-function convertOptions(options, questionType) {
-  if (!options) return []
-
-  // 判断题选项特殊处理
-  if (questionType === 'judge') {
-    // 根据后端返回的选项值来确定正确/错误对应的选项
-    const result = []
-    if (options.A !== undefined) {
-      result.push({ key: 'A', value: String(options.A) })
-    } else {
-      result.push({ key: 'A', value: '正确' })
-    }
-    if (options.B !== undefined) {
-      result.push({ key: 'B', value: String(options.B) })
-    } else {
-      result.push({ key: 'B', value: '错误' })
-    }
-    return result
-  }
-
-  // 其他题型转换为数组格式
-  return Object.keys(options).map((key) => ({
-    key: key,
-    value: options[key],
+const session = ref(null)
+const stats = ref(null)
+const error = ref('')
+const busy = ref(false)
+const choosing = ref(false)
+const mode = ref('random')
+const feedback = ref('immediate')
+const count = ref(10)
+const drafts = ref({})
+const currentIndex = ref(0)
+const reviewFilter = ref('all')
+const questions = computed(() => session.value?.questions || [])
+const currentQuestion = computed(() => questions.value[currentIndex.value])
+const currentResult = computed(() => currentQuestion.value ? resultFor(currentQuestion.value) : null)
+const visibleQuestions = computed(() => questions.value
+  .map((question, index) => ({ question, index }))
+  .filter(({ question }) => {
+    if (!session.value.group_finished || reviewFilter.value === 'all') return true
+    const result = resultFor(question)
+    return reviewFilter.value === 'incorrect'
+      ? Boolean(result?.user_answer) && result.is_correct === false
+      : !result?.user_answer
   }))
+const visibleIndex = computed(() => visibleQuestions.value.findIndex(({ index }) => index === currentIndex.value))
+watch(visibleQuestions, (items) => {
+  if (items.length && visibleIndex.value === -1) currentIndex.value = items[0].index
+})
+function moveQuestion(offset) {
+  const target = visibleQuestions.value[visibleIndex.value + offset]
+  if (target) currentIndex.value = target.index
 }
+const answered = computed(() => questions.value.filter((question) =>
+  resultFor(question) ? !!resultFor(question).user_answer : hasDraft(question),
+).length)
+const answerPercent = computed(() => questions.value.length
+  ? Math.round(answered.value / questions.value.length * 100)
+  : 0)
+const previousCorrect = computed(() => session.value.previous_summaries.reduce((sum, item) => sum + item.correct, 0))
+const draftKey = (id) => 'practice-drafts:' + id
 
-function normalizeMultiAnswer(answer) {
-  if (Array.isArray(answer)) {
-    return answer.map((item) => String(item).trim()).filter(Boolean)
-  }
-  const raw = String(answer || '').replace(/，/g, ',').trim()
-  if (!raw) return []
-  if (raw.includes(',')) {
-    return raw
-      .split(',')
-      .map((item) => item.trim())
-      .filter(Boolean)
-  }
-  return raw.split('').map((item) => item.trim()).filter(Boolean)
+function resultFor(question) {
+  return session.value?.results[question.question_id]
 }
-
-function formatAnswer(answer, questionType) {
-  if (questionType !== 'multiple') {
-    return answer || '暂无答案'
+function questionState(question) {
+  const result = resultFor(question)
+  if (session.value.group_finished) {
+    if (!result?.user_answer) return { style: '', label: '未作答' }
+    if (result.is_correct === false) return { style: 'incorrect', label: '答错' }
+    if (result.is_correct) return { style: 'correct', label: '答对' }
+    return { style: 'answered', label: '简答已作答' }
   }
-  const answers = normalizeMultiAnswer(answer)
-  return answers.length > 0 ? answers.join('、') : '暂无答案'
+  return result?.user_answer || (!result && hasDraft(question))
+    ? { style: 'answered', label: '已作答' }
+    : { style: '', label: '未作答' }
 }
-
-/**
- * 提交答案
- * @param {Object} data - 答题数据
- */
-async function handleSubmitAnswer(data) {
-  try {
-    console.log('=== 提交答案 ===')
-    console.log('session_id:', sessionId.value)
-    console.log('question_id:', data.questionId, '类型:', typeof data.questionId)
-    console.log('user_answer:', data.answer, '类型:', typeof data.answer)
-
-    const res = await submitPracticeAnswer({
-      session_id: sessionId.value,
-      question_id: Number(data.questionId),
-      user_answer: data.answer,
-    })
-
-    const resultData = res.data || res
-    submitResult.value = {
-      isCorrect: resultData.is_correct,
-      correctAnswer: resultData.correct_answer,
+function questionButtonType(question, index) {
+  return [questionState(question).style, { current: index === currentIndex }]
+}
+function serialize(answer) {
+  return Array.isArray(answer) ? answer.join(',') : String(answer || '').trim()
+}
+function hasDraft(question) {
+  return !!serialize(drafts.value[question.question_id])
+}
+function apply(data) {
+  const oldId = session.value?.session_id
+  const newId = data?.session_id
+  if (oldId && (oldId !== newId || data?.group_finished)) sessionStorage.removeItem(draftKey(oldId))
+  session.value = newId ? data : null
+  choosing.value = false
+  if (oldId !== newId) {
+    reviewFilter.value = 'all'
+    try {
+      drafts.value = newId && !data.group_finished ? JSON.parse(sessionStorage.getItem(draftKey(newId)) || '{}') : {}
+    } catch {
+      drafts.value = {}
     }
-    // 更新当前题目正确答案，用于组件显示
-    correctAnswer.value = resultData.correct_answer
-    submitResults.value.push(submitResult.value)
-  } catch (error) {
-    console.error('提交答案失败', error)
-    ElMessage.error('提交答案失败')
+    const next = questions.value.findIndex((question) => !resultFor(question))
+    currentIndex.value = next < 0 ? 0 : next
   }
+  if (newId && data.group_finished) sessionStorage.removeItem(draftKey(newId))
+  if (data?.message) error.value = data.message
 }
-
-/**
- * 下一题
- */
-function handleNextQuestion() {
-  console.log('=== 切换下一题 ===')
-  console.log('当前索引:', currentIndex.value, '总题数:', questions.value.length)
-  console.log('questions 数组:', questions.value)
-
-  if (currentIndex.value < questions.value.length - 1) {
-    currentIndex.value++
-    currentQuestion.value = questions.value[currentIndex.value]
-
-    console.log('新索引:', currentIndex.value)
-    console.log('新题目:', currentQuestion.value)
-    console.log('新题目类型:', currentQuestion.value?.type)
-    console.log('新题目内容:', currentQuestion.value?.content)
-    console.log('currentQuestion 响应式:', currentQuestion.value)
-
-    submitResult.value = null
-    correctAnswer.value = '' // 重置正确答案
-    practiceCardRef.value?.reset()
-  } else {
-    ElMessage.success('恭喜您完成了所有题目！')
+watch(drafts, () => {
+  if (session.value && !session.value.group_finished) {
+    sessionStorage.setItem(draftKey(session.value.session_id), JSON.stringify(drafts.value))
   }
-}
+}, { deep: true })
 
-/**
- * 切换学生（下一组题目）
- */
-async function handleSwitchStudent() {
-  if (!sessionId.value) {
-    ElMessage.warning('请先开始练习')
-    return
-  }
-
+async function run(action) {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
   try {
-    isLoading.value = true
-    const res = await nextQuestionGroup(sessionId.value)
-    const data = res.data || res
-
-    // 更新会话信息
-    sessionId.value = data.session_id
-    studentXid.value = data.student_xid
-    studentName.value = data.student_name
-    practiceProgress.value = data.progress || 0
-
-    // 转换题目数据格式
-    questions.value = (data.questions || []).map((q) => ({
-      question_id: q.question_id,
-      template_id: q.template_id,
-      id: q.question_id,
-      type:
-        q.question_type === 'single'
-          ? 'single'
-          : q.question_type === 'multi'
-            ? 'multiple'
-            : q.question_type === 'judge'
-              ? 'judge'
-              : 'short',
-      content: q.title || '无题目内容',
-      options: convertOptions(q.options, q.question_type),
-      answer: (() => {
-        if (q.question_type === 'multi') {
-          return normalizeMultiAnswer(q.correct_answer)
-        } else if (q.question_type === 'judge') {
-          return q.correct_answer === true || q.correct_answer === 'true' ? 'A' : 'B'
-        }
-        return q.correct_answer
-      })(),
-      score: 1,
-    }))
-
-    currentIndex.value = 0
-    submitResults.value = []
-    submitResult.value = null
-    correctAnswer.value = ''
-    collectedIds.value.clear() // 清空收藏状态（切换学生开始新的练习）
-    localStorage.removeItem('practice_collected') // 清除本地收藏缓存
-    practiceCardRef.value?.reset() // 重置答题卡片状态（清空选项判断颜色）
-
-    if (questions.value.length > 0) {
-      currentQuestion.value = questions.value[0]
-    }
-
-    ElMessage.success(`已切换到学生：${data.student_name}`)
-  } catch (error) {
-    console.error('切换学生失败', error)
-    ElMessage.error('切换学生失败')
+    await action()
+  } catch (err) {
+    error.value = err.response?.data?.msg || err.message || '操作失败，请重试'
   } finally {
-    isLoading.value = false
+    busy.value = false
   }
 }
+async function loadStats() {
+  stats.value = await getPracticeResult()
+}
+function reload() {
+  return run(async () => {
+    await loadStats()
+    apply(await resumePractice())
+  })
+}
+onMounted(reload)
 
-/**
- * 收藏题目
- */
-async function handleCollect(questionId) {
+async function confirm(message) {
   try {
-    const res = await addCollection({
-      session_id: sessionId.value,
-      question_id: questionId,
+    await ElMessageBox.confirm(message, '确认操作', {
+      type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消',
     })
-    const favoriteId = res.data?.favorite_id || res.favorite_id
-    if (favoriteId) {
-      collectedIds.value.set(questionId, favoriteId)
-      saveCollectedToStorage()
-      ElMessage.success('收藏成功')
+    return true
+  } catch {
+    return false
+  }
+}
+async function start() {
+  if (session.value && !session.value.is_finished && !(await confirm('开始新练习会替换当前会话。已累计的练习进度会保留。'))) return
+  await run(async () => {
+    const data = { feedback: feedback.value, restart: true }
+    apply(mode.value === 'batch' ? await startBatchPractice({ ...data, count: count.value }) : await startPractice(data))
+  })
+}
+function submitCurrent(skip) {
+  return run(async () => {
+    const question = currentQuestion.value
+    const res = await submitPracticeAnswer({
+      session_id: session.value.session_id,
+      answers: [{ question_id: question.question_id, user_answer: skip ? '' : serialize(drafts.value[question.question_id]) }],
+    })
+    apply(res.session)
+    await loadStats()
+  })
+}
+async function submitGroup() {
+  const blank = questions.value.length - answered.value
+  if (blank && !(await confirm('还有 ' + blank + ' 题未作答，确定提交整组？'))) return
+  await run(async () => {
+    const res = await submitPracticeAnswer({
+      session_id: session.value.session_id,
+      answers: questions.value.map((question) => ({
+        question_id: question.question_id, user_answer: serialize(drafts.value[question.question_id]),
+      })),
+    })
+    apply(res.session)
+    currentIndex.value = 0
+    await loadStats()
+  })
+}
+function advance() {
+  return run(async () => {
+    const id = session.value.session_id
+    apply(session.value.mode === 'batch' ? await nextPracticePerson(id) : await nextQuestionGroup(id))
+  })
+}
+async function finish() {
+  if (!session.value.group_finished && !(await confirm('结束本次练习并查看已作答题目？'))) return
+  await run(async () => { apply(await finishPractice(session.value.session_id)) })
+}
+async function reset() {
+  if (!(await confirm('清空累计练习进度并结束当前会话？收藏题目会保留。'))) return
+  await run(async () => {
+    await resetPracticeProgress()
+    apply(null)
+    await loadStats()
+  })
+}
+function toggleFavorite() {
+  return run(async () => {
+    const question = currentQuestion.value
+    if (question.favorite_id) {
+      await removeCollection(question.favorite_id)
+      question.favorite_id = null
     } else {
-      ElMessage.error('收藏失败：未获取到收藏ID')
+      const result = await addCollection({ session_id: session.value.session_id, question_id: question.question_id })
+      question.favorite_id = result.favorite_id
     }
-  } catch (error) {
-    console.error('收藏失败', error)
-    ElMessage.error('收藏失败')
-  }
-}
-
-/**
- * 取消收藏
- */
-async function handleUncollect(questionId) {
-  try {
-    const favoriteId = collectedIds.value.get(questionId)
-    if (!favoriteId) {
-      ElMessage.error('取消收藏失败：未找到收藏记录')
-      return
-    }
-    await removeCollection(favoriteId)
-    collectedIds.value.delete(questionId)
-    saveCollectedToStorage()
-    ElMessage.success('已取消收藏')
-  } catch (error) {
-    console.error('取消收藏失败', error)
-    ElMessage.error('取消收藏失败')
-  }
-}
-
-/**
- * 保存收藏状态到 localStorage
- */
-function saveCollectedToStorage() {
-  const arr = Array.from(collectedIds.value.entries())
-  localStorage.setItem('practice_collected', JSON.stringify(arr))
-}
-
-/**
- * 结束练习
- */
-function handleFinishPractice() {
-  sessionId.value = ''
-  studentXid.value = null
-  studentName.value = ''
-  practiceProgress.value = 0
-  currentQuestion.value = null
-  questions.value = []
-  currentIndex.value = 0
-  submitResults.value = []
-  submitResult.value = null
-  correctAnswer.value = ''
-  // 不清空 collectedIds，保留收藏状态
-}
-
-/**
- * 退出练习（返回考试列表）
- */
-function handleExitPractice() {
-  router.push('/exam-status')
-}
-
-/**
- * 跳转到收藏夹页面
- */
-function goToCollection() {
-  router.push('/collection')
+  })
 }
 </script>
-
-<style scoped>
-/**
- * 练习页面样式
- */
-.practice-container {
-  width: min(100%, 980px);
-  min-height: 100vh;
-  min-height: 100dvh;
-  margin: 0 auto;
-  padding: clamp(22px, 4vw, 44px);
-  background: var(--gradient-page);
-}
-
-.student-card,
-.practice-content,
-.bottom-actions,
-.start-prompt {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-}
-
-.student-card {
-  flex-wrap: wrap;
-  gap: 14px 20px;
-  padding: 17px 20px;
-}
-
-.student-name {
-  color: var(--ink-950);
-}
-
-.student-label,
-.student-id,
-.progress-label {
-  color: var(--ink-600);
-}
-
-.student-progress {
-  min-width: 0;
-}
-
-.practice-content {
-  padding: clamp(20px, 3vw, 32px);
-}
-
-.prompt-tip {
-  color: var(--ink-500);
-}
-
-.result-tip.correct {
-  color: var(--jade);
-  background: var(--jade-soft);
-}
-
-.result-tip.incorrect {
-  color: var(--danger);
-  background: var(--danger-soft);
-}
-
-.start-prompt {
-  padding: 56px 20px;
-}
-
-.bottom-actions {
-  padding: 16px 20px;
-}
-
-.action-stats {
-  color: var(--ink-600);
-}
-
-.collection-btn {
-  box-shadow: 0 6px 18px rgba(23, 106, 159, 0.2);
-}
-
-@media (max-width: 680px) {
-  .practice-container {
-    padding: 20px 14px 32px;
-  }
-
-  .student-card {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .student-progress {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .student-progress :deep(.el-progress) {
-    width: 100% !important;
-  }
-
-  .bottom-actions {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .action-stats {
-    flex-wrap: wrap;
-    gap: 8px 16px;
-  }
-}
-
-/* ==================== 页面标题样式 ==================== */
-.page-header {
-  display: flex; /* 弹性布局 */
-  justify-content: space-between; /* 左右分散对齐 */
-  align-items: center; /* 垂直居中对齐 */
-  margin-bottom: 30px; /* 底部外边距30px */
-}
-
-.page-title {
-  font-size: 24px; /* 标题字号24px */
-  font-weight: 600; /* 粗体 */
-  color: var(--text-primary); /* 深灰色 */
-  margin: 0; /* 清除默认外边距 */
-}
-
-/* ==================== 学生信息卡片样式 ==================== */
-.student-card {
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中对齐 */
-  gap: 20px; /* 间距20px */
-  padding: 16px 20px; /* 内边距 */
-  background-color: #fff; /* 白色背景 */
-  border-radius: 8px; /* 圆角8px */
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08); /* 阴影效果 */
-  margin-bottom: 20px; /* 底部外边距20px */
-}
-
-.student-info {
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中对齐 */
-  gap: 8px; /* 间距8px */
-}
-
-.student-label {
-  font-size: 14px; /* 字号14px */
-  color: var(--text-regular); /* 中灰色 */
-}
-
-.student-name {
-  font-size: 16px; /* 字号16px */
-  font-weight: 600; /* 粗体 */
-  color: var(--text-primary); /* 深灰色 */
-}
-
-.student-id {
-  font-size: 14px; /* 字号14px */
-  color: var(--text-placeholder); /* 浅灰色 */
-}
-
-.student-progress {
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中对齐 */
-  gap: 10px; /* 间距10px */
-  margin-left: auto; /* 左侧外边距自动 */
-}
-
-.progress-label {
-  font-size: 14px; /* 字号14px */
-  color: var(--text-regular); /* 中灰色 */
-}
-
-/* ==================== 练习内容样式 ==================== */
-.practice-content {
-  background-color: #fff; /* 白色背景 */
-  border-radius: 12px; /* 圆角12px */
-  padding: 30px; /* 内边距30px */
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1); /* 阴影效果 */
-}
-
-/* ==================== 进度条样式 ==================== */
-.progress-bar {
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中对齐 */
-  gap: 16px; /* 间距16px */
-  margin-bottom: 24px; /* 底部外边距24px */
-}
-
-.progress-bar .el-progress {
-  flex: 1; /* 占据剩余空间 */
-}
-
-.progress-text {
-  font-size: 14px; /* 字号14px */
-  color: var(--text-regular); /* 中灰色 */
-  white-space: nowrap; /* 不换行 */
-}
-
-/* ==================== 结果提示样式 ==================== */
-.result-tip {
-  display: flex; /* 弹性布局 */
-  align-items: center; /* 垂直居中对齐 */
-  gap: 8px; /* 间距8px */
-  padding: 12px 16px; /* 内边距 */
-  border-radius: 6px; /* 圆角6px */
-  margin-top: 16px; /* 顶部外边距16px */
-  font-size: 14px; /* 字号14px */
-}
-
-.result-tip.correct {
-  background-color: var(--success-soft); /* 浅绿背景 */
-  color: var(--success); /* 绿色 */
-}
-
-.result-tip.incorrect {
-  background-color: var(--danger-soft); /* 浅红背景 */
-  color: var(--danger); /* 红色 */
-}
-
-/* ==================== 开始提示样式 ==================== */
-.start-prompt {
-  text-align: center; /* 居中对齐 */
-  padding: 60px 20px; /* 内边距 */
-  background-color: #fff; /* 白色背景 */
-  border-radius: 12px; /* 圆角12px */
-}
-
-.prompt-tip {
-  margin-top: 16px; /* 顶部外边距16px */
-  color: var(--text-placeholder); /* 灰色 */
-  font-size: 14px; /* 字号14px */
-}
-
-/* ==================== 底部操作栏样式 ==================== */
-.bottom-actions {
-  display: flex; /* 弹性布局 */
-  justify-content: space-between; /* 左右分散对齐 */
-  align-items: center; /* 垂直居中对齐 */
-  margin-top: 20px; /* 顶部外边距20px */
-  padding: 16px 20px; /* 内边距 */
-  background-color: #fff; /* 白色背景 */
-  border-radius: 12px; /* 圆角12px */
-}
-
-.action-stats {
-  display: flex; /* 弹性布局 */
-  gap: 20px; /* 间距20px */
-  font-size: 14px; /* 字号14px */
-  color: var(--text-regular); /* 中灰色 */
-}
-
-/* ==================== 收藏夹按钮样式 ==================== */
-.collection-button-wrapper {
-  position: fixed; /* 固定定位 */
-  right: 30px; /* 距离右侧30px */
-  bottom: 30px; /* 距离底部30px */
-  z-index: 999; /* 确保在最上层 */
-}
-
-.collection-btn {
-  box-shadow: 0 6px 18px rgba(23, 106, 159, 0.2);
-}
-
-/* Final visual overrides: keep the original page behavior, unify its surface language. */
-.practice-container {
-  width: min(100%, 980px);
-  min-height: 100vh;
-  min-height: 100dvh;
-  margin: 0 auto;
-  padding: clamp(22px, 4vw, 44px);
-  background: var(--gradient-page);
-}
-
-.student-card,
-.practice-content,
-.bottom-actions,
-.start-prompt {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-}
-
-.student-card {
-  flex-wrap: wrap;
-  gap: 14px 20px;
-  padding: 17px 20px;
-}
-
-.student-name {
-  color: var(--ink-950);
-}
-
-.student-label,
-.student-id,
-.progress-label {
-  color: var(--ink-600);
-}
-
-.practice-content {
-  padding: clamp(20px, 3vw, 32px);
-}
-
-.prompt-tip {
-  color: var(--ink-500);
-}
-
-.result-tip.correct {
-  color: var(--jade);
-  background: var(--jade-soft);
-}
-
-.result-tip.incorrect {
-  color: var(--danger);
-  background: var(--danger-soft);
-}
-
-.start-prompt {
-  padding: 56px 20px;
-}
-
-.bottom-actions {
-  padding: 16px 20px;
-}
-
-.action-stats {
-  color: var(--ink-600);
-}
-
-@media (max-width: 680px) {
-  .practice-container {
-    padding: 20px 14px 32px;
-  }
-
-  .student-card {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .student-progress {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .student-progress :deep(.el-progress) {
-    width: 100% !important;
-  }
-
-  .bottom-actions {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .action-stats {
-    flex-wrap: wrap;
-    gap: 8px 16px;
-  }
-}
-</style>
